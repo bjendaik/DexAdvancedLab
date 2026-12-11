@@ -1,0 +1,94 @@
+name: Lab Android test build
+
+on:
+  push:
+    branches: [integration]
+    paths:
+      - '**.gradle'
+      - 'gradle.properties'
+      - 'app/**'
+      - 'testmodule/**'
+      - '.github/workflows/lab-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lab-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.repository == 'bjendaik/DexAdvancedLab' && github.ref == 'refs/heads/integration'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout isolated Lab
+        uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          persist-credentials: false
+      - name: Set up JDK 17
+        uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Gradle 8.11.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
+        with:
+          packages: platforms;android-36 build-tools;35.0.0 platform-tools
+          log-accepted-android-sdk-licenses: 'false'
+      - name: Unit tests, lint and debug bundle
+        run: gradle --no-daemon --console=plain :app:testDebugUnitTest :app:lintDebug :app:bundleDebug
+      - name: Build two Lab-only signed APKs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          key="$RUNNER_TEMP/lab-test.jks"
+          keytool -genkeypair -keystore "$key" -storepass android -keypass android -alias labtest -keyalg RSA -keysize 2048 -validity 3650 -dname 'CN=DexAdvancedLab temporary test key'
+          bundletool="$RUNNER_TEMP/bundletool.jar"
+          curl -fL --retry 3 https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar -o "$bundletool"
+          cat > "$RUNNER_TEMP/device.json" <<'JSON'
+          {"supportedAbis":["arm64-v8a"],"supportedLocales":["vi","en"],"screenDensity":480,"sdkVersion":35}
+          JSON
+          java -jar "$bundletool" build-apks --bundle=app/build/outputs/bundle/debug/app-debug.aab --output="$RUNNER_TEMP/lab.apks" --device-spec="$RUNNER_TEMP/device.json" --ks="$key" --ks-key-alias=labtest --ks-pass=pass:android --key-pass=pass:android
+          unzip -Z1 "$RUNNER_TEMP/lab.apks"
+          python3 - "$RUNNER_TEMP/lab.apks" <<'PY'
+          import sys, zipfile, pathlib
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              names = [n for n in z.namelist() if n.endswith(".apk")]
+              base = [n for n in names if pathlib.PurePosixPath(n).name == "base-master.apk"]
+              feature = [n for n in names if pathlib.PurePosixPath(n).name == "testmodule-master.apk"]
+              if len(base) != 1 or len(feature) != 1 or len(names) != 2:
+                  raise SystemExit(f"Expected exactly two master APKs without configuration splits; got {names}")
+              for n, out in [(base[0], "DexAdvancedLab-base.apk"), (feature[0], "DexAdvancedLab-testmodule.apk")]:
+                  pathlib.Path("dist",out).write_bytes(z.read(n))
+          PY
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/aapt2" dump badging dist/DexAdvancedLab-base.apk > "$RUNNER_TEMP/base-badging.txt"
+          "$tools/aapt2" dump badging dist/DexAdvancedLab-testmodule.apk > "$RUNNER_TEMP/feature-badging.txt"
+          cat "$RUNNER_TEMP/base-badging.txt" "$RUNNER_TEMP/feature-badging.txt"
+          grep -F "package: name='com.dexadvanced.app.lab' versionCode='1'" "$RUNNER_TEMP/base-badging.txt"
+          grep -F "package: name='com.dexadvanced.app.lab' versionCode='1'" "$RUNNER_TEMP/feature-badging.txt"
+          grep -F "split='testmodule'" "$RUNNER_TEMP/feature-badging.txt"
+          grep -F 'launchable-activity:' "$RUNNER_TEMP/base-badging.txt"
+          if grep -F 'launchable-activity:' "$RUNNER_TEMP/feature-badging.txt"; then exit 1; fi
+          for apk in dist/*.apk; do
+            "$tools/apksigner" verify --print-certs "$apk" | tee "$RUNNER_TEMP/$(basename "$apk").cert"
+          done
+          diff <(grep 'certificate SHA-256 digest:' "$RUNNER_TEMP/DexAdvancedLab-base.apk.cert") <(grep 'certificate SHA-256 digest:' "$RUNNER_TEMP/DexAdvancedLab-testmodule.apk.cert")
+          cp docs/TEST-ON-DEVICE.md dist/
+          printf '%s\n' "$GITHUB_SHA" > dist/BUILD-COMMIT.txt
+          (cd dist && sha256sum *.apk > SHA256SUMS.txt)
+      - name: Upload test artifact only (no release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: DexAdvancedLab-phase1-test
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
