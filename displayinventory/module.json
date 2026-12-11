@@ -1,0 +1,11 @@
+{
+  "moduleId": "displayinventory",
+  "hostId": "com.dexadvanced.app.lab",
+  "hostVersionCode": 7,
+  "sdkApiVersion": 1,
+  "minSdk": 31,
+  "permissions": [],
+  "resourceRequests": [],
+  "lifecycle": "foreground-screen",
+  "entryPoint": "com.dexadvanced.lab.displayinventory.DisplayActivity"
+}
