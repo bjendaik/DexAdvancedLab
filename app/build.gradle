@@ -1,0 +1,25 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.dexadvanced.lab'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.dexadvanced.app.lab'
+        minSdk 31
+        targetSdk 35
+        versionCode 1
+        versionName '0.1.0-alpha'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    if (rootProject.findProject(':testmodule') != null) {
+        dynamicFeatures = [':testmodule']
+    }
+    bundle {
+        language { enableSplit = false }
+        density { enableSplit = false }
+        abi { enableSplit = false }
+    }
+}
+dependencies { testImplementation 'junit:junit:4.13.2' }
