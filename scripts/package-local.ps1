@@ -1,5 +1,6 @@
 ﻿param(
     [string]$Gradle = "",
+    [string]$FromApks = "",
     [switch]$SkipBuild
 )
 $ErrorActionPreference = "Stop"
@@ -11,7 +12,7 @@ $code = "10"
 $version = "1.0.0-beta01"
 $out = Join-Path $repo "dist-local"
 
-if (-not $SkipBuild) {
+if (-not $SkipBuild -and -not $FromApks) {
     if (-not $Gradle) {
         $cmd = Get-Command gradle -ErrorAction SilentlyContinue
         if (-not $cmd) { throw "gradle not found. Pass -Gradle <path-to-gradle.bat>." }
@@ -25,9 +26,26 @@ if (-not $SkipBuild) {
 if (Test-Path $out) { Remove-Item $out -Recurse -Force }
 New-Item -ItemType Directory -Path $out | Out-Null
 
-Copy-Item "app\build\outputs\apk\debug\app-debug.apk" (Join-Path $out "DexAdvancedLab-base.apk")
-foreach ($module in $modules) {
-    Copy-Item "$module\build\outputs\apk\debug\$module-debug.apk" (Join-Path $out "DexAdvancedLab-$module.apk")
+if ($FromApks) {
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $zip = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path $FromApks))
+    $wanted = @("base") + $modules
+    try {
+        foreach ($entry in $zip.Entries) {
+            if ($entry.FullName -match '^splits/([a-z]+)-master\.apk$' -and $wanted -contains $matches[1]) {
+                $target = Join-Path $out "DexAdvancedLab-$($matches[1]).apk"
+                [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $target, $true)
+            }
+        }
+    } finally { $zip.Dispose() }
+    foreach ($id in $wanted) {
+        if (-not (Test-Path (Join-Path $out "DexAdvancedLab-$id.apk"))) { throw "APK set is missing module '$id'." }
+    }
+} else {
+    Copy-Item "app\build\outputs\apk\debug\app-debug.apk" (Join-Path $out "DexAdvancedLab-base.apk")
+    foreach ($module in $modules) {
+        Copy-Item "$module\build\outputs\apk\debug\$module-debug.apk" (Join-Path $out "DexAdvancedLab-$module.apk")
+    }
 }
 
 $sdk = $env:ANDROID_HOME
