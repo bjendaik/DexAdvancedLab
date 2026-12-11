@@ -10,7 +10,7 @@ import android.widget.*;
 import com.dexadvanced.sdk.ModuleLifecycle;
 public final class MainActivity extends Activity {
  private LinearLayout body; private String page="Overview",picked; private final Runnable refresh=this::render;
- @Override public void onCreate(Bundle b){super.onCreate(b);if(b!=null){page=b.getString("page","Overview");picked=b.getString("picked");}ScrollView scroll=new ScrollView(this);body=new LinearLayout(this);body.setOrientation(1);body.setBackgroundColor(0xfff2f5f9);scroll.addView(body);scroll.setOnApplyWindowInsetsListener((v,i)->{android.graphics.Insets bars=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());body.setPadding(24+bars.left,24+bars.top,24+bars.right,24+bars.bottom);return i;});setContentView(scroll);render();}
+ @Override public void onCreate(Bundle b){super.onCreate(b);if(b!=null){page=b.getString("page","Overview");picked=b.getString("picked");}ScrollView scroll=new ScrollView(this);body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setBackgroundColor(0xfff2f5f9);scroll.addView(body);scroll.setOnApplyWindowInsetsListener((v,i)->{android.graphics.Insets bars=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());body.setPadding(24+bars.left,24+bars.top,24+bars.right,24+bars.bottom);return i;});setContentView(scroll);render();}
  @Override protected void onResume(){super.onResume();InstallStatusReceiver.listener=refresh;render();}
  @Override protected void onPause(){if(InstallStatusReceiver.listener==refresh)InstallStatusReceiver.listener=null;super.onPause();}
  @Override protected void onSaveInstanceState(Bundle b){b.putString("page",page);b.putString("picked",picked);super.onSaveInstanceState(b);}
