@@ -5,6 +5,7 @@
     <string name="free_module_title" translatable="false">Module C</string>
     <string name="battery_module_title" translatable="false">Battery Monitor</string>
     <string name="display_inventory_title" translatable="false">Display Inventory</string>
+    <string name="pm_dist_title" translatable="false">PhoneMirror</string>
     <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:fontFamily">sans</item>
         <item name="android:windowActionModeOverlay">true</item>
