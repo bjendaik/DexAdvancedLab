@@ -1,0 +1,9 @@
+{
+  "id": "bypass",
+  "entryClass": "com.dexadvanced.lab.bypass.BypassFeatureEntry",
+  "resources": ["power.battery.protection"],
+  "permissions": ["Shizuku (UID 2000)", "POST_NOTIFICATIONS"],
+  "capabilities": ["battery.power_monitor", "battery.protection_limit", "battery.wired_dex_auto"],
+  "sdkApiVersion": 1,
+  "minSdk": 31
+}
