@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 2,
+  "hostId": "com.dexadvanced.app.lab",
+  "sdkApiVersion": 1,
+  "buildId": "bbca7c15efd1906ebd9e3b2cbcda9e85f009b492-48773691643-1-upgrade",
+  "hostVersionCode": 5,
+  "hostSigningSha256": "2b5061699d8808aed82636532e69032ca6daffb6582d3526fbddddcd0238a8b3",
+  "modules": [
+    {
+      "id": "testmodule",
+      "filename": "DexAdvancedLab-testmodule.apk",
+      "version": "0.4.1-alpha",
+      "minSdk": 31,
+      "resources": [
+        "mock.display"
+      ],
+      "size": 12550,
+      "sha256": "efd26a48ef892d2323198cb7bfae89e722ac03305c7deeeb4c2f8ecd0d5eb3f8"
+    },
+    {
+      "id": "conflictmodule",
+      "filename": "DexAdvancedLab-conflictmodule.apk",
+      "version": "0.4.1-alpha",
+      "minSdk": 31,
+      "resources": [
+        "mock.display"
+      ],
+      "size": 12550,
+      "sha256": "cb51c84de435d656093704a659af1cf983492fd5ff213bcd44a415b435a831b0"
+    },
+    {
+      "id": "freemodule",
+      "filename": "DexAdvancedLab-freemodule.apk",
+      "version": "0.4.1-alpha",
+      "minSdk": 31,
+      "resources": [
+        "mock.camera"
+      ],
+      "size": 12550,
+      "sha256": "7cba6028019b80c2ed5af42d0ea9eecfd8a61365b42e0da9d301414be1993f48"
+    }
+  ]
+}
