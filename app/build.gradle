@@ -1,0 +1,33 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.dexadvanced.lab'
+    compileSdk 36
+    buildFeatures { buildConfig true }
+    defaultConfig {
+        applicationId 'com.dexadvanced.app.lab'
+        minSdk 31
+        targetSdk 35
+        versionCode 7
+        versionName '0.4.3-alpha'
+        def labBuildId = providers.gradleProperty('labBuildId').getOrElse('local')
+        if (!(labBuildId == 'local' || labBuildId ==~ /[a-f0-9]{40}-[0-9]+-[0-9]+(-upgrade)?/)) {
+            throw new GradleException('Invalid Lab build identity')
+        }
+        buildConfigField 'String', 'LAB_BUILD_ID', '"' + labBuildId + '"'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    dynamicFeatures = [':testmodule', ':conflictmodule', ':freemodule', ':batterymonitor', ':displayinventory']
+    bundle {
+        language { enableSplit = false }
+        density { enableSplit = false }
+        abi { enableSplit = false }
+    }
+}
+dependencies {
+    implementation project(':core-sdk')
+    implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.0.21'
+    testImplementation 'junit:junit:4.13.2'
+}
