@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "hostId": "com.dexadvanced.app.lab",
+  "buildId": "6488bb9df1a7b2aad167a4b99fc10e178d43fb67-48767893092-1",
+  "hostVersionCode": 2,
+  "hostSigningSha256": "3b055aac387743db45fcc4e48883084e37d00fac2c739c069c17ecd7aa7c0f3f",
+  "module": {
+    "id": "testmodule",
+    "filename": "DexAdvancedLab-testmodule.apk",
+    "version": "0.2.0-alpha",
+    "minSdk": 31,
+    "size": 12550,
+    "sha256": "825d28eec8fd971eedca968213031d9a88de01428791686b713d49583b270532"
+  }
+}
