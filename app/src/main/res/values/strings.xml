@@ -4,6 +4,7 @@
     <string name="conflict_module_title">Module B</string>
     <string name="free_module_title">Module C</string>
     <string name="battery_module_title">Battery Monitor</string>
+    <string name="display_inventory_title">Display Inventory</string>
     <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:fontFamily">sans</item>
         <item name="android:colorAccent">#2563EB</item>

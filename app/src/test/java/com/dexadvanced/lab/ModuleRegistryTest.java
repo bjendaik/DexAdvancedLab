@@ -11,7 +11,8 @@ public class ModuleRegistryTest {
     @Test public void batteryIsForegroundOnly() {
         ModuleRegistry.Spec s=ModuleRegistry.find("batterymonitor");
         assertNotNull(s);assertTrue(s.foregroundOnly);assertTrue(s.resources.isEmpty());assertNull(s.pluginClass);
-        assertEquals(4,ModuleRegistry.ALL.size());
+        assertEquals(5,ModuleRegistry.ALL.size());
+        ModuleRegistry.Spec d=ModuleRegistry.find("displayinventory");assertNotNull(d);assertTrue(d.foregroundOnly);assertTrue(d.resources.isEmpty());assertNull(d.pluginClass);
     }
     @Test(expected = java.io.IOException.class)
     public void rejectsInvalidManifest() throws Exception { ApkIdentity.requireManifest(new byte[0]); }
