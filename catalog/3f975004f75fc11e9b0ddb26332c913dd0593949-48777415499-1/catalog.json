@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 2,
+  "hostId": "com.dexadvanced.app.lab",
+  "sdkApiVersion": 1,
+  "buildId": "3f975004f75fc11e9b0ddb26332c913dd0593949-48777415499-1",
+  "hostVersionCode": 6,
+  "hostSigningSha256": "292cbad3b19216407531dd65c8e6f40b2922cb13efc83a24c5689f5e4d6ebe1f",
+  "modules": [
+    {
+      "id": "testmodule",
+      "filename": "DexAdvancedLab-testmodule.apk",
+      "version": "0.4.2-alpha",
+      "minSdk": 31,
+      "resources": [
+        "mock.display"
+      ],
+      "size": 12550,
+      "sha256": "29292994ddd21cd4d207658d53fcaa20598f5f0e43ea43904d8d97d5973d1bc4"
+    },
+    {
+      "id": "conflictmodule",
+      "filename": "DexAdvancedLab-conflictmodule.apk",
+      "version": "0.4.2-alpha",
+      "minSdk": 31,
+      "resources": [
+        "mock.display"
+      ],
+      "size": 12550,
+      "sha256": "cd8baa0b284fdce47c95837e60732cc4de3691481dce482dc40e1d23c6945bef"
+    },
+    {
+      "id": "freemodule",
+      "filename": "DexAdvancedLab-freemodule.apk",
+      "version": "0.4.2-alpha",
+      "minSdk": 31,
+      "resources": [
+        "mock.camera"
+      ],
+      "size": 12550,
+      "sha256": "491e37ec77727147b9b1019a06d38fac93e807251c08290b5ffcceb1f821de71"
+    },
+    {
+      "id": "batterymonitor",
+      "filename": "DexAdvancedLab-batterymonitor.apk",
+      "version": "0.4.2-alpha",
+      "minSdk": 31,
+      "resources": [],
+      "size": 57664,
+      "sha256": "f2b0f783d96f485d15427a327c673ad91ae1583441561f1df91410a8af3cb569"
+    }
+  ]
+}
