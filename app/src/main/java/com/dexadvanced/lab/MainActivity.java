@@ -26,6 +26,7 @@ public final class MainActivity extends Activity {
  text("Upgrade marker: "+prefs.getString("marker","Not created"),18);
  btn("Create upgrade marker",!busy && !prefs.contains("marker"),()->{prefs.edit().putString("marker",java.util.UUID.randomUUID().toString()).apply();render();});
  text("The marker must survive updating Lab without uninstalling.",14);
+ btn("Core Shizuku / Notifications",!busy,()->startActivity(new Intent(this,CoreStatusActivity.class)));
  btn("Allow APK installation",true,this::permission);
  }
  else if(page.equals("Overview")){int n=0,r=0;for(ModuleRegistry.Spec s:ModuleRegistry.ALL)if(ModuleRegistry.installed(this,s)){n++;if(ModuleRuntime.state(s)==ModuleLifecycle.State.RUNNING)r++;btn("Open "+s.title,!busy,()->open(s));}text(n+"/"+ModuleRegistry.ALL.size()+" installed | "+r+" running",18);}

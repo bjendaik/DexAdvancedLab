@@ -7,8 +7,8 @@ android {
         applicationId 'com.dexadvanced.app.lab'
         minSdk 31
         targetSdk 35
-        versionCode 7
-        versionName '0.4.3-alpha'
+        versionCode 8
+        versionName '0.9.0-beta01'
         def labBuildId = providers.gradleProperty('labBuildId').getOrElse('local')
         if (!(labBuildId == 'local' || labBuildId ==~ /[a-f0-9]{40}-[0-9]+-[0-9]+(-upgrade)?/)) {
             throw new GradleException('Invalid Lab build identity')
@@ -28,6 +28,8 @@ android {
 }
 dependencies {
     implementation project(':core-sdk')
+    implementation project(':core-shizuku')
+    implementation project(':core-notifications')
     implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.0.21'
     testImplementation 'junit:junit:4.13.2'
 }

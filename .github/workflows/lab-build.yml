@@ -9,6 +9,9 @@ on:
       - 'app/**'
       - 'testmodule/**'
       - 'core-sdk/**'
+      - 'core-shizuku/**'
+      - 'core-notifications/**'
+      - '**.gradle.kts'
       - 'scripts/**'
       - 'conflictmodule/**'
       - 'freemodule/**'
@@ -58,11 +61,11 @@ jobs:
           LAB_KEY_ALIAS: ${{ secrets.LAB_KEY_ALIAS }}
           LAB_KEY_PASSWORD: ${{ secrets.LAB_KEY_PASSWORD }}
           LAB_SIGNER_SHA256: ${{ vars.LAB_SIGNER_SHA256 }}
-        run: bash scripts/build-phase4c.sh
-      - name: Upload Display Inventory test artifact
+        run: bash scripts/build-beta01.sh
+      - name: Upload Beta foundation artifact
         uses: actions/upload-artifact@v4
         with:
-          name: DexAdvancedLab-phase4c-test
+          name: DexAdvancedLab-beta01-test
           path: dist/
           if-no-files-found: error
           retention-days: 14
@@ -81,7 +84,7 @@ jobs:
       - name: Retrieve verified build
         uses: actions/download-artifact@v4
         with:
-          name: DexAdvancedLab-phase4c-test
+          name: DexAdvancedLab-beta01-test
           path: ${{ runner.temp }}/lab-dist
       - name: Append build catalog without overwriting earlier builds
         shell: bash
@@ -92,7 +95,7 @@ jobs:
           src=pathlib.Path(sys.argv[1])
           build="-".join(os.environ[k] for k in ["GITHUB_SHA","GITHUB_RUN_ID","GITHUB_RUN_ATTEMPT"])
           catalog=json.loads((src/"catalog.json").read_text())
-          assert catalog["buildId"]==build and catalog["hostVersionCode"]==7
+          assert catalog["buildId"]==build and catalog["hostVersionCode"]==8
           assert catalog["hostId"]=="com.dexadvanced.app.lab"
           assert len(catalog["modules"])==5 and {m["id"] for m in catalog["modules"]}=={"testmodule","conflictmodule","freemodule","batterymonitor","displayinventory"}
           dest=pathlib.Path("catalog",build)
@@ -108,5 +111,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           id="$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           git add -- "catalog/$id"
-          git commit -m "lab catalog: display $id"
+          git commit -m "lab catalog: beta foundation $id"
           git push origin HEAD:refs/heads/lab-catalog
