@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>DeX Web</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/locale.js" defer></script>
+  <script src="/files.js" defer></script>
+  <script src="/screen.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="mark" aria-hidden="true">▱</span><h1>DeX Web</h1></div>
+    <div class="actions">
+      <button id="connect" type="button" data-en="Connect">Kết nối</button>
+      <button id="fullscreen" type="button" disabled data-en="Fullscreen">Toàn màn hình</button>
+    </div>
+  </header>
+  <main>
+    <section class="viewer" aria-label="Màn hình DeX" data-en-label="DeX display">
+      <div id="stage">
+        <video id="display" aria-label="Bấm để gửi chuột và bàn phím tới desktop" data-en-label="Click to control the desktop with your mouse and keyboard" tabindex="0" muted autoplay playsinline></video>
+        <div id="welcome">
+          <h2 id="notice" aria-live="polite" data-en="Connecting to the phone">Đang kết nối với điện thoại</h2>
+          <p id="hint" data-en="Wait a few seconds for the session to start.">Đợi vài giây để mở phiên.</p>
+          <button id="pair" type="button" hidden data-en="Request pairing">Yêu cầu ghép nối</button>
+          <output id="code" hidden></output>
+        </div>
+      </div>
+      <div class="viewer-status">
+        <span id="state" role="status" data-en="Not connected">Chưa kết nối</span>
+      </div>
+    </section>
+    <aside id="files" aria-labelledby="files-heading" hidden>
+      <h2 id="files-heading" data-en="File transfer">Truyền tệp</h2>
+      <div id="file-drop">
+        <span data-en="Drop a file here to send it">Kéo thả tệp vào đây để gửi</span>
+        <button id="file-choose" type="button" data-en="Choose file">Chọn tệp</button>
+        <input id="file-picker" type="file" hidden>
+      </div>
+      <p id="upload-status" role="status"></p>
+      <button id="file-cancel" type="button" hidden data-en="Cancel upload">Hủy gửi</button>
+      <div id="file-incoming" hidden>
+        <span id="download-name"></span>
+        <a id="file-download" draggable="true" data-en="Download or drag to a folder">Tải xuống hoặc kéo ra thư mục</a>
+        <button id="file-decline" type="button" data-en="Decline">Từ chối</button>
+      </div>
+      <form id="virtual-display" hidden>
+        <label for="virtual-ratio" data-en="Aspect ratio">Tỷ lệ</label>
+        <label for="virtual-size" data-en="Resolution">Độ phân giải</label>
+        <select id="virtual-ratio"></select>
+        <select id="virtual-size"></select>
+        <button id="apply-virtual" type="submit" data-en="Apply">Áp dụng</button>
+        <p id="virtual-status" role="status"></p>
+      </form>
+      <section class="session-metrics" aria-label="Thông số phiên" data-en-label="Session metrics">
+        <dl>
+          <div><dt data-en="Resolution">Độ phân giải</dt><dd id="stream-size">—</dd></div>
+          <div><dt data-en="Aspect ratio">Tỷ lệ</dt><dd id="stream-ratio">—</dd></div>
+        </dl>
+        <dl>
+          <div><dt data-en="Sending">Gửi</dt><dd id="stream-upload">—</dd></div>
+          <div><dt data-en="Receiving">Nhận</dt><dd id="stream-download">—</dd></div>
+        </dl>
+        <dl>
+          <div><dt data-en="Video latency">Độ trễ hình ảnh</dt><dd id="stream-latency">—</dd></div>
+        </dl>
+      </section>
+    </aside>
+  </main>
+</body>
+</html>

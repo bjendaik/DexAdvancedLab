@@ -1,0 +1,21 @@
+{
+  "id": "dexweb",
+  "title": "DeX Web",
+  "version": "1.0.0-rc1",
+  "sdkApiVersion": 1,
+  "resources": [
+    "display.virtual.dexweb"
+  ],
+  "permissions": [
+    "SHIZUKU",
+    "INTERNET",
+    "POST_NOTIFICATIONS",
+    "FOREGROUND_SERVICE_SPECIAL_USE"
+  ],
+  "entryClass": "com.dexadvanced.lab.dexweb.DexWebFeatureEntry",
+  "capabilities": [
+    "dexweb.lan_stream",
+    "dexweb.virtual_display",
+    "dexweb.file_transfer"
+  ]
+}
