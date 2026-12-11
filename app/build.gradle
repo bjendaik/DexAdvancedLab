@@ -38,8 +38,8 @@ android {
     kotlinOptions { jvmTarget = '17' }
 
     dynamicFeatures = includeMockModules
-        ? [':testmodule', ':conflictmodule', ':freemodule', ':batterymonitor', ':displayinventory']
-        : [':batterymonitor', ':displayinventory']
+        ? [':testmodule', ':conflictmodule', ':freemodule', ':batterymonitor', ':displayinventory', ':displaycontrol']
+        : [':batterymonitor', ':displayinventory', ':displaycontrol']
 
     bundle {
         language { enableSplit = false }
