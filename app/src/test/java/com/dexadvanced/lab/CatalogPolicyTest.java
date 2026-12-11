@@ -24,6 +24,8 @@ public class CatalogPolicyTest {
     @Test(expected = IllegalArgumentException.class)
     public void rejectsArbitraryPath() { CatalogPolicy.location(BUILD, "../other.apk"); }
     @Test public void rejectsInvalidBuildIds() {
+        assertTrue(CatalogPolicy.validBuildId(BUILD+"-upgrade"));
+        assertFalse(CatalogPolicy.validBuildId(BUILD+"-upgrade-extra"));
         assertFalse(CatalogPolicy.validBuildId("local"));
         assertFalse(CatalogPolicy.validBuildId(BUILD + "/../"));
         assertFalse(CatalogPolicy.validDigest("ABC"));

@@ -9,6 +9,7 @@ on:
       - 'app/**'
       - 'testmodule/**'
       - 'core-sdk/**'
+      - 'scripts/**'
       - 'conflictmodule/**'
       - 'freemodule/**'
       - '.github/workflows/lab-build.yml'
@@ -45,87 +46,21 @@ jobs:
         with:
           packages: platforms;android-36 build-tools;35.0.0 platform-tools
           log-accepted-android-sdk-licenses: 'false'
-      - name: Unit tests, lint and debug bundle
-        run: gradle --no-daemon --console=plain "-PlabBuildId=$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" :core-sdk:test :app:testDebugUnitTest :app:lintDebug :app:bundleDebug
-      - name: Build two Lab-only signed APKs
+      - name: Unit tests and lint
+        run: gradle --no-daemon --console=plain :core-sdk:test :app:testDebugUnitTest :app:lintDebug
+      - name: Build both Lab versions with the same signing key
         shell: bash
         env:
           LAB_KEYSTORE_BASE64: ${{ secrets.LAB_KEYSTORE_BASE64 }}
           LAB_KEYSTORE_PASSWORD: ${{ secrets.LAB_KEYSTORE_PASSWORD }}
           LAB_KEY_ALIAS: ${{ secrets.LAB_KEY_ALIAS }}
           LAB_KEY_PASSWORD: ${{ secrets.LAB_KEY_PASSWORD }}
-        run: |
-          set -euo pipefail
-          mkdir -p dist
-          key="$RUNNER_TEMP/lab-test.jks"
-          umask 077
-          trap 'rm -f "$key"' EXIT
-          if [[ -n "$LAB_KEYSTORE_BASE64$LAB_KEYSTORE_PASSWORD$LAB_KEY_ALIAS$LAB_KEY_PASSWORD" ]]; then
-            if [[ -z "$LAB_KEYSTORE_BASE64" || -z "$LAB_KEYSTORE_PASSWORD" || -z "$LAB_KEY_ALIAS" || -z "$LAB_KEY_PASSWORD" ]]; then
-              echo "::error::Configure all four Lab-only signing secrets or none."
-              exit 1
-            fi
-            printf '%s' "$LAB_KEYSTORE_BASE64" | base64 --decode > "$key"
-          else
-            LAB_KEYSTORE_PASSWORD=android
-            LAB_KEY_PASSWORD=android
-            LAB_KEY_ALIAS=labtest
-            keytool -genkeypair -keystore "$key" -storepass android -keypass android -alias labtest -keyalg RSA -keysize 2048 -validity 3650 -dname 'CN=DexAdvancedLab temporary test key'
-          fi
-          printf '%s' "$LAB_KEYSTORE_PASSWORD" > "$RUNNER_TEMP/lab-store-pass"
-          printf '%s' "$LAB_KEY_PASSWORD" > "$RUNNER_TEMP/lab-key-pass"
-          trap 'rm -f "$key" "$RUNNER_TEMP/lab-store-pass" "$RUNNER_TEMP/lab-key-pass"' EXIT
-          bundletool="$RUNNER_TEMP/bundletool.jar"
-          curl -fL --retry 3 https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar -o "$bundletool"
-          cat > "$RUNNER_TEMP/device.json" <<'JSON'
-          {"supportedAbis":["arm64-v8a"],"supportedLocales":["vi","en"],"screenDensity":480,"sdkVersion":35}
-          JSON
-          java -jar "$bundletool" build-apks --bundle=app/build/outputs/bundle/debug/app-debug.aab --output="$RUNNER_TEMP/lab.apks" --device-spec="$RUNNER_TEMP/device.json" --ks="$key" --ks-key-alias="$LAB_KEY_ALIAS" --ks-pass="file:$RUNNER_TEMP/lab-store-pass" --key-pass="file:$RUNNER_TEMP/lab-key-pass"
-          unzip -Z1 "$RUNNER_TEMP/lab.apks"
-          python3 - "$RUNNER_TEMP/lab.apks" <<'PY'
-          import sys, zipfile, pathlib
-          with zipfile.ZipFile(sys.argv[1]) as z:
-              names = [n for n in z.namelist() if n.endswith(".apk")]
-              ids=("base","testmodule","conflictmodule","freemodule")
-              assert len(names)==4, names
-              for id in ids:
-                  found=[n for n in names if pathlib.PurePosixPath(n).name==id+"-master.apk"]
-                  assert len(found)==1, names
-                  pathlib.Path("dist","DexAdvancedLab-"+id+".apk").write_bytes(z.read(found[0]))
-          PY
-          tools="$ANDROID_HOME/build-tools/35.0.0"
-          for id in base testmodule conflictmodule freemodule; do
-            apk="dist/DexAdvancedLab-$id.apk"
-            "$tools/aapt2" dump badging "$apk" > "$RUNNER_TEMP/$id.badging"
-            grep -F "package: name='com.dexadvanced.app.lab' versionCode='3'" "$RUNNER_TEMP/$id.badging"
-            if [[ "$id" == base ]]; then
-              grep -F 'launchable-activity:' "$RUNNER_TEMP/$id.badging"
-            else
-              grep -F "split='$id'" "$RUNNER_TEMP/$id.badging"
-              if grep -F 'launchable-activity:' "$RUNNER_TEMP/$id.badging"; then exit 1; fi
-            fi
-            "$tools/apksigner" verify --print-certs "$apk" | tee "$RUNNER_TEMP/DexAdvancedLab-$id.apk.cert"
-            diff <(grep 'certificate SHA-256 digest:' "$RUNNER_TEMP/DexAdvancedLab-base.apk.cert") <(grep 'certificate SHA-256 digest:' "$RUNNER_TEMP/DexAdvancedLab-$id.apk.cert")
-          done
-          export LAB_SIGNER="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/DexAdvancedLab-base.apk.cert")"
-          python3 - <<'PY'
-          import hashlib, json, os, pathlib, re
-          signer=os.environ["LAB_SIGNER"]
-          assert re.fullmatch("[a-f0-9]{64}",signer)
-          modules=[]
-          for id,res in [("testmodule","mock.display"),("conflictmodule","mock.display"),("freemodule","mock.camera")]:
-              apk=pathlib.Path("dist","DexAdvancedLab-"+id+".apk")
-              modules.append(dict(id=id,filename=apk.name,version="0.3.0-alpha",minSdk=31,resources=[res],size=apk.stat().st_size,sha256=hashlib.sha256(apk.read_bytes()).hexdigest()))
-          catalog=dict(schemaVersion=2,hostId="com.dexadvanced.app.lab",sdkApiVersion=1,buildId="-".join(os.environ[k] for k in ["GITHUB_SHA","GITHUB_RUN_ID","GITHUB_RUN_ATTEMPT"]),hostVersionCode=3,hostSigningSha256=signer,modules=modules)
-          pathlib.Path("dist/catalog.json").write_text(json.dumps(catalog,indent=2)+"\n")
-          PY
-          cp docs/TEST-PHASE3.md dist/
-          printf '%s\n' "$GITHUB_SHA" > dist/BUILD-COMMIT.txt
-          (cd dist && sha256sum *.apk > SHA256SUMS.txt)
-      - name: Upload test artifact only (no release)
+          LAB_SIGNER_SHA256: ${{ vars.LAB_SIGNER_SHA256 }}
+        run: bash scripts/build-phase4a.sh
+      - name: Upload paired upgrade test artifact
         uses: actions/upload-artifact@v4
         with:
-          name: DexAdvancedLab-phase3-test
+          name: DexAdvancedLab-phase4a-test
           path: dist/
           if-no-files-found: error
           retention-days: 14
@@ -137,37 +72,41 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Checkout Lab catalog branch
+      - name: Checkout catalog branch
         uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
         with:
           ref: lab-catalog
-      - name: Retrieve verified test build
+      - name: Retrieve verified build
         uses: actions/download-artifact@v4
         with:
-          name: DexAdvancedLab-phase3-test
+          name: DexAdvancedLab-phase4a-test
           path: ${{ runner.temp }}/lab-dist
-      - name: Append only this build's public test module
+      - name: Append both catalogs without overwriting earlier builds
         shell: bash
         run: |
           set -euo pipefail
-          id="$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          dest="catalog/$id"
-          [[ ! -e "$dest" ]] || { echo "Catalog directory already exists; refusing overwrite"; exit 1; }
-          mkdir -p "$dest"
-          python3 - "$RUNNER_TEMP/lab-dist" "$id" <<'PY'
-          import hashlib, json, pathlib, sys
-          p=pathlib.Path(sys.argv[1])
-          c=json.loads((p/"catalog.json").read_text())
-          assert c["buildId"]==sys.argv[2] and c["hostVersionCode"]==3 and c["hostId"]=="com.dexadvanced.app.lab"
-          assert {m["id"] for m in c["modules"]}=={"testmodule","conflictmodule","freemodule"} and len(c["modules"])==3
-          for m in c["modules"]:
-              assert m["filename"]=="DexAdvancedLab-"+m["id"]+".apk"
-              a=p/m["filename"]
-              assert m["sha256"]==hashlib.sha256(a.read_bytes()).hexdigest() and m["size"]==a.stat().st_size
+          python3 - "$RUNNER_TEMP/lab-dist" <<'PY'
+          import hashlib,json,os,pathlib,shutil,sys
+          src=pathlib.Path(sys.argv[1])
+          build="-".join(os.environ[k] for k in ["GITHUB_SHA","GITHUB_RUN_ID","GITHUB_RUN_ATTEMPT"])
+          for version,code,suffix in [("0.4.0-alpha",4,""),("0.4.1-alpha",5,"-upgrade")]:
+              folder=src/version
+              catalog=json.loads((folder/"catalog.json").read_text())
+              assert catalog["buildId"]==build+suffix and catalog["hostVersionCode"]==code
+              assert catalog["hostId"]=="com.dexadvanced.app.lab"
+              assert len(catalog["modules"])==3 and {m["id"] for m in catalog["modules"]}=={"testmodule","conflictmodule","freemodule"}
+              dest=pathlib.Path("catalog",build+suffix)
+              dest.mkdir(parents=True,exist_ok=False)
+              for m in catalog["modules"]:
+                  assert m["filename"]=="DexAdvancedLab-"+m["id"]+".apk"
+                  a=folder/m["filename"]
+                  assert m["size"]==a.stat().st_size and m["sha256"]==hashlib.sha256(a.read_bytes()).hexdigest()
+                  shutil.copyfile(a,dest/a.name)
+              shutil.copyfile(folder/"catalog.json",dest/"catalog.json")
           PY
-          cp "$RUNNER_TEMP/lab-dist/catalog.json" "$RUNNER_TEMP/lab-dist/DexAdvancedLab-testmodule.apk" "$RUNNER_TEMP/lab-dist/DexAdvancedLab-conflictmodule.apk" "$RUNNER_TEMP/lab-dist/DexAdvancedLab-freemodule.apk" "$dest/"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- "$dest"
-          git commit -m "lab catalog: $id"
+          id="$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          git add -- "catalog/$id" "catalog/$id-upgrade"
+          git commit -m "lab catalog: paired upgrade $id"
           git push origin HEAD:refs/heads/lab-catalog

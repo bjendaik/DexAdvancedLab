@@ -8,7 +8,7 @@ final class CatalogPolicy {
     private CatalogPolicy() {}
 
     static boolean validBuildId(String value) {
-        return value != null && value.matches("[a-f0-9]{40}-[0-9]{1,20}-[0-9]{1,10}");
+        return value != null && value.matches("[a-f0-9]{40}-[0-9]{1,20}-[0-9]{1,10}(-upgrade)?");
     }
 
     static boolean validDigest(String value) {

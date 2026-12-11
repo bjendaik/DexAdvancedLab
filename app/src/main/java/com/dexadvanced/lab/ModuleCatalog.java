@@ -47,7 +47,7 @@ final class ModuleCatalog {
         CatalogPolicy.validate(buildId, BuildConfig.VERSION_CODE, signer,
                 json.getString("buildId"), json.getInt("hostVersionCode"),
                 json.getString("hostSigningSha256"), hash, bytes);
-        InstallStatusReceiver.report(context, "Đang tải Test Module từ GitHub…");
+        InstallStatusReceiver.report(context, "Đang tải " + spec.title + " từ GitHub…");
         HttpsURLConnection connection = connect(CatalogPolicy.location(buildId, spec.filename));
         try (InputStream in = connection.getInputStream();
              FileOutputStream out = new FileOutputStream(target)) {
@@ -101,7 +101,7 @@ final class ModuleCatalog {
     }
 
     @SuppressWarnings("deprecation")
-    private static String installedSigner(Context c) throws Exception {
+    static String installedSigner(Context c) throws Exception {
         PackageInfo info = c.getPackageManager().getPackageInfo(c.getPackageName(), PackageManager.GET_SIGNING_CERTIFICATES);
         if (info.signingInfo == null) throw new IOException("Không đọc được chữ ký Lab.");
         Signature[] signatures = info.signingInfo.getApkContentsSigners();

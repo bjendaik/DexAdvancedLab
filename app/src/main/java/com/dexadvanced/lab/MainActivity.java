@@ -18,7 +18,16 @@ public final class MainActivity extends Activity {
  private void btn(String s,boolean enabled,Runnable r){Button b=new Button(this);b.setText(s);b.setAllCaps(false);b.setEnabled(enabled);body.addView(b);b.setOnClickListener(v->r.run());}
  private void render(){if(body==null||isFinishing())return;body.removeAllViews();boolean busy=ModuleInstaller.busy(this);text("DexAdvanced Lab "+BuildConfig.VERSION_NAME,24);
  for(String tab:new String[]{"Overview","Modules","Settings"})btn(tab,!page.equals(tab),()->{page=tab;render();});
- if(page.equals("Settings")){text("SDK API 1 | "+getPackageName(),16);btn("Allow APK installation",true,this::permission);}
+ if(page.equals("Settings")){
+ text("SDK API 1 | "+getPackageName(),16);
+ text("Version code: "+BuildConfig.VERSION_CODE,14);
+ try{text("Signing SHA-256: "+ModuleCatalog.installedSigner(this),13);}catch(Exception e){text("Cannot read signing certificate",13);}
+ SharedPreferences prefs=getSharedPreferences("lab_upgrade",MODE_PRIVATE);
+ text("Upgrade marker: "+prefs.getString("marker","Not created"),18);
+ btn("Create upgrade marker",!busy && !prefs.contains("marker"),()->{prefs.edit().putString("marker",java.util.UUID.randomUUID().toString()).apply();render();});
+ text("The marker must survive updating Lab without uninstalling.",14);
+ btn("Allow APK installation",true,this::permission);
+ }
  else if(page.equals("Overview")){int n=0,r=0;for(ModuleRegistry.Spec s:ModuleRegistry.ALL)if(ModuleRegistry.installed(this,s)){n++;if(ModuleRuntime.state(s)==ModuleLifecycle.State.RUNNING)r++;btn("Open "+s.title,!busy,()->open(s));}text(n+"/3 installed | "+r+" running",18);}
  else {text("Module Center — install all three before testing lifecycle",18);for(ModuleRegistry.Spec s:ModuleRegistry.ALL){boolean installed=ModuleRegistry.installed(this,s);ModuleLifecycle.State state=ModuleRuntime.state(s);text(s.title+" | "+s.resources+" | "+(installed?state:"Not installed"),19);
  if(installed){btn("Open "+s.title,!busy,()->open(s));btn(state==ModuleLifecycle.State.STOPPED?"Start "+s.title:"Stop / retry cleanup "+s.title,!busy,()->{try{if(state==ModuleLifecycle.State.STOPPED)ModuleRuntime.start(this,s);else ModuleRuntime.stop(s);InstallStatusReceiver.report(this,s.title+" "+ModuleRuntime.state(s));}catch(Exception|LinkageError e){InstallStatusReceiver.report(this,e.getMessage());}render();});btn("Uninstall "+s.title,!busy,()->{if(allowed())new AlertDialog.Builder(this).setTitle("Remove "+s.title+"?").setMessage("Other splits remain installed. Android may restart Lab.").setNegativeButton("Cancel",null).setPositiveButton("Remove",(d,w)->ModuleInstaller.request(this,s,null,true)).show();});}
