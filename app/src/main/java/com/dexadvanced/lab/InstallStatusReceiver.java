@@ -33,6 +33,7 @@ public final class InstallStatusReceiver extends BroadcastReceiver {
         return value;
     }
     static boolean hasConfirmation() { return confirmation != null; }
+    static void clearConfirmation() { confirmation = null; }
 
     @Override public void onReceive(Context context, Intent intent) {
         if (!ACTION.equals(intent.getAction())) return;

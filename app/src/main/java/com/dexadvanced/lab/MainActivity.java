@@ -51,7 +51,7 @@ public final class MainActivity extends Activity {
         boolean installed = ModuleRegistry.installed(this);
         boolean busy = ModuleInstaller.busy(this);
         text(body, "DexAdvanced Lab", 26, true);
-        text(body, "0.1.0-alpha • Bản thử nghiệm độc lập", 13, false);
+        text(body, BuildConfig.VERSION_NAME + " • Bản thử nghiệm độc lập", 13, false);
         LinearLayout nav = new LinearLayout(this);
         nav.setOrientation(LinearLayout.HORIZONTAL);
         body.addView(nav);
@@ -62,25 +62,30 @@ public final class MainActivity extends Activity {
             text(card, "Module Center", 21, true);
             text(card, "Test Module", 19, true);
             text(card, installed ? "Đã cài đặt — chỉ có trong Lab" : "Chưa cài đặt", 15, false);
+            text(card, "Phiên bản: " + BuildConfig.VERSION_NAME + " • Chỉ tương thích build này", 13, false);
             button(card, "Chi tiết", true, () -> new AlertDialog.Builder(this)
                     .setTitle("Test Module")
-                    .setMessage("Module thử nghiệm split APK. Không có biểu tượng riêng, không dùng Shizuku, không thay đổi hệ thống.")
+                    .setMessage("Module thử nghiệm split APK. Tải từ danh mục GitHub khớp build, kiểm tra SHA-256 và chữ ký Android. Không có biểu tượng riêng, không dùng Shizuku, không thay đổi hệ thống.")
                     .setPositiveButton("Đóng", null).show());
-            button(card, installed ? "Gỡ cài đặt" : "Cài đặt (chọn split APK)", !busy, () -> {
+            button(card, installed ? "Gỡ cài đặt" : "Cài đặt từ GitHub", !busy, () -> {
                 if (!hasInstallPermission()) return;
                 if (ModuleRegistry.installed(this)) {
                     new AlertDialog.Builder(this).setTitle("Gỡ Test Module?")
                             .setMessage("Giữ nguyên ứng dụng chủ Lab.")
                             .setNegativeButton("Hủy", null).setPositiveButton("Gỡ", (d,w) -> ModuleInstaller.request(this, null, true)).show();
                 } else {
-                    Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
-                            .setType("*/*");
-                    startActivityForResult(pick, PICK_APK);
+                    ModuleInstaller.requestDownload(this);
                 }
+            });
+            if (!installed) button(card, "Chọn APK thủ công", !busy, () -> {
+                if (!hasInstallPermission()) return;
+                Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+                startActivityForResult(pick, PICK_APK);
             });
         } else if ("Settings".equals(page)) {
             text(card, "Settings", 21, true);
             text(card, "Package: " + getPackageName(), 14, false);
+            text(card, "Build: " + BuildConfig.LAB_BUILD_ID, 12, false);
             text(card, "Cấp quyền cài đặt từ nguồn này nếu Android yêu cầu.", 15, false);
             button(card, "Quyền cài đặt APK", true, this::openPermission);
         } else {
@@ -101,6 +106,11 @@ public final class MainActivity extends Activity {
             }
             render();
         });
+        if (ModuleInstaller.canCancel(this)) button(status, "Hủy phiên cài/gỡ", true, () -> new AlertDialog.Builder(this)
+                .setTitle("Hủy phiên đang chờ?")
+                .setMessage("Chỉ hủy phiên của Lab. Android có thể đã hoàn tất thao tác; hãy kiểm tra trạng thái sau đó.")
+                .setNegativeButton("Không", null)
+                .setPositiveButton("Hủy phiên", (d,w) -> ModuleInstaller.cancelPending(this)).show());
         button(status, "Làm mới", true, this::render);
     }
 

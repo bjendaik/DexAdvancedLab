@@ -29,7 +29,33 @@ final class ModuleInstaller {
         return false;
     }
 
-    static synchronized void request(Context context, Uri source, boolean remove) {
+    static void request(Context context, Uri source, boolean remove) {
+        requestInternal(context, source, remove, false);
+    }
+
+    static void requestDownload(Context context) {
+        requestInternal(context, null, false, true);
+    }
+
+    static boolean canCancel(Context c) { return !working && busy(c); }
+
+    static synchronized void cancelPending(Context context) {
+        Context c = context.getApplicationContext();
+        if (working) return;
+        PackageInstaller pi = c.getPackageManager().getPackageInstaller();
+        try {
+            for (PackageInstaller.SessionInfo session : pi.getMySessions()) {
+                if (c.getPackageName().equals(session.getAppPackageName()))
+                    pi.abandonSession(session.getSessionId());
+            }
+            InstallStatusReceiver.clearConfirmation();
+            InstallStatusReceiver.report(c, "Đã yêu cầu hủy phiên Lab. Kiểm tra lại trạng thái.");
+        } catch (RuntimeException e) {
+            InstallStatusReceiver.report(c, "Không hủy được phiên: " + e.getMessage());
+        }
+    }
+
+    private static synchronized void requestInternal(Context context, Uri source, boolean remove, boolean download) {
         Context c = context.getApplicationContext();
         if (busy(c)) { InstallStatusReceiver.report(c, "Một phiên cài đặt đang chờ xử lý."); return; }
         working = true;
@@ -45,14 +71,19 @@ final class ModuleInstaller {
                     throw new SecurityException("Chưa cấp quyền cài ứng dụng từ nguồn này.");
                 if (remove && !ModuleRegistry.installed(c)) throw new IOException("Module chưa cài.");
                 if (!remove) {
-                    if (source == null) throw new IOException("Chưa chọn APK.");
                     staged = File.createTempFile("testmodule-", ".apk", c.getCacheDir());
-                    try (InputStream in = c.getContentResolver().openInputStream(source);
-                         OutputStream out = new FileOutputStream(staged)) {
-                        if (in == null) throw new IOException("Không mở được APK.");
-                        copy(in, out);
+                    if (download) {
+                        InstallStatusReceiver.report(c, "Đang kiểm tra danh mục GitHub…");
+                        ModuleCatalog.download(c, staged);
+                    } else {
+                        if (source == null) throw new IOException("Chưa chọn APK.");
+                        try (InputStream in = c.getContentResolver().openInputStream(source);
+                             OutputStream out = new FileOutputStream(staged)) {
+                            if (in == null) throw new IOException("Không mở được APK.");
+                            copy(in, out);
+                        }
+                        ApkIdentity.requireTestSplit(staged);
                     }
-                    ApkIdentity.requireTestSplit(staged);
                 }
                 PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(
                         PackageInstaller.SessionParams.MODE_INHERIT_EXISTING);
