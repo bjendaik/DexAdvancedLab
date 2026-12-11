@@ -29,12 +29,12 @@ final class ModuleInstaller {
         return false;
     }
 
-    static void request(Context context, Uri source, boolean remove) {
-        requestInternal(context, source, remove, false);
+    static void request(Context context, ModuleRegistry.Spec spec, Uri source, boolean remove) {
+        requestInternal(context, spec, source, remove, false);
     }
 
-    static void requestDownload(Context context) {
-        requestInternal(context, null, false, true);
+    static void requestDownload(Context context, ModuleRegistry.Spec spec) {
+        requestInternal(context, spec, null, false, true);
     }
 
     static boolean canCancel(Context c) { return !working && busy(c); }
@@ -55,7 +55,7 @@ final class ModuleInstaller {
         }
     }
 
-    private static synchronized void requestInternal(Context context, Uri source, boolean remove, boolean download) {
+    private static synchronized void requestInternal(Context context, ModuleRegistry.Spec spec, Uri source, boolean remove, boolean download) {
         Context c = context.getApplicationContext();
         if (busy(c)) { InstallStatusReceiver.report(c, "Một phiên cài đặt đang chờ xử lý."); return; }
         working = true;
@@ -69,12 +69,13 @@ final class ModuleInstaller {
                     throw new SecurityException("Không phải DexAdvanced Lab.");
                 if (!c.getPackageManager().canRequestPackageInstalls())
                     throw new SecurityException("Chưa cấp quyền cài ứng dụng từ nguồn này.");
-                if (remove && !ModuleRegistry.installed(c)) throw new IOException("Module chưa cài.");
+                if (remove && !ModuleRegistry.installed(c,spec)) throw new IOException("Module chưa cài.");
+                if (remove) ModuleRuntime.stop(spec);
                 if (!remove) {
                     staged = File.createTempFile("testmodule-", ".apk", c.getCacheDir());
                     if (download) {
                         InstallStatusReceiver.report(c, "Đang kiểm tra danh mục GitHub…");
-                        ModuleCatalog.download(c, staged);
+                        ModuleCatalog.download(c, spec, staged);
                     } else {
                         if (source == null) throw new IOException("Chưa chọn APK.");
                         try (InputStream in = c.getContentResolver().openInputStream(source);
@@ -82,7 +83,7 @@ final class ModuleInstaller {
                             if (in == null) throw new IOException("Không mở được APK.");
                             copy(in, out);
                         }
-                        ApkIdentity.requireTestSplit(staged);
+                        ApkIdentity.requireSplit(staged,spec.id);
                     }
                 }
                 PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(
@@ -92,10 +93,10 @@ final class ModuleInstaller {
                 sessionId = pi.createSession(params);
                 try (PackageInstaller.Session session = pi.openSession(sessionId)) {
                     if (remove) {
-                        session.removeSplit(ModuleRegistry.TEST_ID);
+                        session.removeSplit(spec.id);
                     } else {
                         try (InputStream in = new FileInputStream(staged);
-                             OutputStream out = session.openWrite("testmodule.apk", 0, staged.length())) {
+                             OutputStream out = session.openWrite(spec.id+".apk", 0, staged.length())) {
                             copy(in, out);
                             session.fsync(out);
                         }
@@ -108,7 +109,7 @@ final class ModuleInstaller {
                     session.commit(status.getIntentSender());
                     committed = true;
                 }
-            } catch (Exception e) {
+            } catch (Exception | LinkageError e) {
                 InstallStatusReceiver.report(c, "Không thành công: " + e.getMessage());
             } finally {
                 if (sessionId != -1 && !committed) {

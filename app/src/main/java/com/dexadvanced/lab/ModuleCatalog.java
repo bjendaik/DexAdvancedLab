@@ -20,18 +20,25 @@ final class ModuleCatalog {
     private static final int MAX_JSON = 16384;
     private ModuleCatalog() {}
 
-    static void download(Context context, File target) throws Exception {
+    static void download(Context context, ModuleRegistry.Spec spec, File target) throws Exception {
         String buildId = BuildConfig.LAB_BUILD_ID;
         if (!CatalogPolicy.validBuildId(buildId))
             throw new IOException("Bản build cục bộ chưa có danh mục GitHub. Hãy chọn APK thủ công.");
         String signer = installedSigner(context);
         JSONObject json = new JSONObject(new String(readMetadata(buildId), StandardCharsets.UTF_8));
-        if (json.getInt("schemaVersion") != 1 ||
+        if (json.getInt("schemaVersion") != 2 || json.getInt("sdkApiVersion") != 1 ||
                 !ModuleRegistry.HOST.equals(json.getString("hostId")))
             throw new IOException("Danh mục Lab không hợp lệ.");
-        JSONObject module = json.getJSONObject("module");
-        if (!ModuleRegistry.TEST_ID.equals(module.getString("id")) ||
-                !CatalogPolicy.FILE.equals(module.getString("filename")) ||
+        JSONObject module = null;
+        org.json.JSONArray list=json.getJSONArray("modules");
+        if(list.length()!=3) throw new IOException("Invalid module count");
+        java.util.Set<String> seen=new java.util.HashSet<>();
+        for(int i=0;i<list.length();i++){JSONObject m=list.getJSONObject(i);String id=m.getString("id");if(ModuleRegistry.find(id)==null||!seen.add(id))throw new IOException("Invalid module ID");if(spec.id.equals(id))module=m;}
+        if(module==null)throw new IOException("Module missing");
+        org.json.JSONArray rs=module.getJSONArray("resources");
+        if(rs.length()!=1||!spec.resources.contains(rs.getString(0)))throw new IOException("Resource mismatch");
+        if (!spec.id.equals(module.getString("id")) ||
+                !spec.filename.equals(module.getString("filename")) ||
                 !BuildConfig.VERSION_NAME.equals(module.getString("version")) ||
                 module.getInt("minSdk") < 31 || module.getInt("minSdk") > Build.VERSION.SDK_INT)
             throw new IOException("Module không tương thích.");
@@ -41,7 +48,7 @@ final class ModuleCatalog {
                 json.getString("buildId"), json.getInt("hostVersionCode"),
                 json.getString("hostSigningSha256"), hash, bytes);
         InstallStatusReceiver.report(context, "Đang tải Test Module từ GitHub…");
-        HttpsURLConnection connection = connect(CatalogPolicy.location(buildId, CatalogPolicy.FILE));
+        HttpsURLConnection connection = connect(CatalogPolicy.location(buildId, spec.filename));
         try (InputStream in = connection.getInputStream();
              FileOutputStream out = new FileOutputStream(target)) {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
@@ -59,7 +66,7 @@ final class ModuleCatalog {
                 throw new IOException("SHA-256 hoặc kích thước APK không khớp danh mục.");
         } finally { connection.disconnect(); }
         // Identity parser rejects base APKs. Android independently verifies APK signing and version.
-        ApkIdentity.requireTestSplit(target);
+        ApkIdentity.requireSplit(target,spec.id);
     }
 
     private static byte[] readMetadata(String buildId) throws IOException {

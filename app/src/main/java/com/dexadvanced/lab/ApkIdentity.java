@@ -16,7 +16,9 @@ final class ApkIdentity {
     private static final int LIMIT = 1024 * 1024;
     private static final int STRING_POOL = 1, START_ELEMENT = 0x0102;
 
-    static void requireTestSplit(File apk) throws IOException {
+    static void requireTestSplit(File apk) throws IOException { requireSplit(apk, ModuleRegistry.TEST_ID); }
+    static void requireSplit(File apk, String expected) throws IOException {
+        if (ModuleRegistry.find(expected)==null) throw new IOException("Unknown Lab split.");
         try (ZipFile zip = new ZipFile(apk)) {
             ZipEntry manifest = zip.getEntry("AndroidManifest.xml");
             if (manifest == null) throw new IOException("Missing manifest");
@@ -28,12 +30,13 @@ final class ApkIdentity {
                     if (out.size() + n > LIMIT) throw new IOException("Manifest too large");
                     out.write(block, 0, n);
                 }
-                requireManifest(out.toByteArray());
+                requireManifest(out.toByteArray(), expected);
             }
         }
     }
 
-    static void requireManifest(byte[] data) throws IOException {
+    static void requireManifest(byte[] data) throws IOException { requireManifest(data, ModuleRegistry.TEST_ID); }
+    static void requireManifest(byte[] data, String expected) throws IOException {
         try {
             ByteBuffer b = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN);
             if (u16(b, 0) != 3 || u16(b, 2) != 8 || b.getInt(4) != data.length)
@@ -73,7 +76,7 @@ final class ApkIdentity {
                             split = value;
                         }
                     }
-                    if (!ModuleRegistry.HOST.equals(pkg) || !ModuleRegistry.TEST_ID.equals(split))
+                    if (!ModuleRegistry.HOST.equals(pkg) || !expected.equals(split))
                         throw new IOException("Chỉ chấp nhận split testmodule của DexAdvanced Lab.");
                     return;
                 }
