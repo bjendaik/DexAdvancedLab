@@ -27,25 +27,25 @@ curl -fL --retry 3 https://github.com/google/bundletool/releases/download/1.18.1
 printf '%s\n' '{"supportedAbis":["arm64-v8a"],"supportedLocales":["vi","en"],"screenDensity":480,"sdkVersion":35}' > "$work/device.json"
 tools="$ANDROID_HOME/build-tools/35.0.0"
 build="$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-code=8
-version=0.9.0-beta01
+code=10
+version=1.0.0-beta01
 id="$build"
   folder="dist"
   mkdir -p "$folder"
-  gradle --no-daemon --console=plain "-PlabBuildId=$id" :app:bundleDebug
+  gradle --no-daemon --console=plain "-PlabBuildId=$id" -PincludeMockModules=false :app:bundleDebug
   java -jar "$bundletool" build-apks --bundle=app/build/outputs/bundle/debug/app-debug.aab --output="$work/$code.apks" --device-spec="$work/device.json" --ks="$key" --ks-key-alias="$LAB_KEY_ALIAS" --ks-pass="file:$work/store-pass" --key-pass="file:$work/key-pass"
   python3 - "$work/$code.apks" "$folder" <<'PY'
 import pathlib,sys,zipfile
 with zipfile.ZipFile(sys.argv[1]) as z:
     names=[n for n in z.namelist() if n.endswith(".apk")]
-    assert len(names)==6,names
-    for id in ("base","testmodule","conflictmodule","freemodule","batterymonitor","displayinventory"):
+    assert len(names)==8,names
+    for id in ("base","bypass","displaycontrol","phonemirror","multimonitor","dexweb","batterymonitor","displayinventory"):
         found=[n for n in names if pathlib.PurePosixPath(n).name==id+"-master.apk"]
         assert len(found)==1,names
         pathlib.Path(sys.argv[2],"DexAdvancedLab-"+id+".apk").write_bytes(z.read(found[0]))
 PY
   signer=""
-  for split in base testmodule conflictmodule freemodule batterymonitor displayinventory; do
+  for split in base bypass displaycontrol phonemirror multimonitor dexweb batterymonitor displayinventory; do
     apk="$folder/DexAdvancedLab-$split.apk"
     "$tools/aapt2" dump badging "$apk" > "$work/badging"
     grep -F "package: name='com.dexadvanced.app.lab' versionCode='$code'" "$work/badging"
@@ -66,12 +66,14 @@ import hashlib,json,pathlib,sys
 folder=pathlib.Path(sys.argv[1])
 code,version,build,signer=int(sys.argv[2]),*sys.argv[3:]
 modules=[]
-for id,res in [("testmodule","mock.display"),("conflictmodule","mock.display"),("freemodule","mock.camera"),("batterymonitor",None),("displayinventory",None)]:
-    apk=folder/("DexAdvancedLab-"+id+".apk")
-    modules.append(dict(id=id,filename=apk.name,version=version,minSdk=31,resources=[res] if res else [],size=apk.stat().st_size,sha256=hashlib.sha256(apk.read_bytes()).hexdigest()))
+for module_id in ("bypass","displaycontrol","phonemirror","multimonitor","dexweb","batterymonitor","displayinventory"):
+    apk=folder/("DexAdvancedLab-"+module_id+".apk")
+    meta=json.loads(pathlib.Path(module_id,"module.json").read_text())
+    resources=meta.get("resources") or meta.get("resourceRequests") or []
+    modules.append(dict(id=module_id,filename=apk.name,version=version,minSdk=31,resources=resources,size=apk.stat().st_size,sha256=hashlib.sha256(apk.read_bytes()).hexdigest()))
 catalog=dict(schemaVersion=2,hostId="com.dexadvanced.app.lab",sdkApiVersion=1,buildId=build,hostVersionCode=code,hostSigningSha256=signer,modules=modules)
 (folder/"catalog.json").write_text(json.dumps(catalog,indent=2)+"\n")
 PY
-cp docs/TEST-BETA01.md dist/
+cp docs/TEST-RC1.md dist/
 printf 'Signing mode: %s\nSigner SHA-256: %s\nCommit: %s\n' "$mode" "$signer" "$GITHUB_SHA" > dist/BUILD-INFO.txt
 (cd dist && sha256sum *.apk > SHA256SUMS.txt)

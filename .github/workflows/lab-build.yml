@@ -17,6 +17,11 @@ on:
       - 'freemodule/**'
       - 'batterymonitor/**'
       - 'displayinventory/**'
+      - 'bypass/**'
+      - 'displaycontrol/**'
+      - 'phonemirror/**'
+      - 'multimonitor/**'
+      - 'dexweb/**'
       - '.github/workflows/lab-build.yml'
   workflow_dispatch:
 
@@ -52,8 +57,8 @@ jobs:
           packages: platforms;android-36 build-tools;35.0.0 platform-tools
           log-accepted-android-sdk-licenses: 'false'
       - name: Unit tests and lint
-        run: gradle --no-daemon --console=plain :core-sdk:test :app:testDebugUnitTest :batterymonitor:testDebugUnitTest :app:lintDebug
-      - name: Build and verify six Lab APKs
+        run: gradle --no-daemon --console=plain :core-sdk:test :app:testDebugUnitTest :batterymonitor:testDebugUnitTest :bypass:testDebugUnitTest :phonemirror:testDebugUnitTest :multimonitor:testDebugUnitTest :app:lintDebug
+      - name: Build and verify eight Lab APKs
         shell: bash
         env:
           LAB_KEYSTORE_BASE64: ${{ secrets.LAB_KEYSTORE_BASE64 }}
@@ -61,11 +66,11 @@ jobs:
           LAB_KEY_ALIAS: ${{ secrets.LAB_KEY_ALIAS }}
           LAB_KEY_PASSWORD: ${{ secrets.LAB_KEY_PASSWORD }}
           LAB_SIGNER_SHA256: ${{ vars.LAB_SIGNER_SHA256 }}
-        run: bash scripts/build-beta01.sh
-      - name: Upload Beta foundation artifact
+        run: bash scripts/build-lab.sh
+      - name: Upload RC1 artifact
         uses: actions/upload-artifact@v4
         with:
-          name: DexAdvancedLab-beta01-test
+          name: DexAdvancedLab-1.0.0-beta01
           path: dist/
           if-no-files-found: error
           retention-days: 14
@@ -84,7 +89,7 @@ jobs:
       - name: Retrieve verified build
         uses: actions/download-artifact@v4
         with:
-          name: DexAdvancedLab-beta01-test
+          name: DexAdvancedLab-1.0.0-beta01
           path: ${{ runner.temp }}/lab-dist
       - name: Append build catalog without overwriting earlier builds
         shell: bash
@@ -95,9 +100,9 @@ jobs:
           src=pathlib.Path(sys.argv[1])
           build="-".join(os.environ[k] for k in ["GITHUB_SHA","GITHUB_RUN_ID","GITHUB_RUN_ATTEMPT"])
           catalog=json.loads((src/"catalog.json").read_text())
-          assert catalog["buildId"]==build and catalog["hostVersionCode"]==8
+          assert catalog["buildId"]==build and catalog["hostVersionCode"]==10
           assert catalog["hostId"]=="com.dexadvanced.app.lab"
-          assert len(catalog["modules"])==5 and {m["id"] for m in catalog["modules"]}=={"testmodule","conflictmodule","freemodule","batterymonitor","displayinventory"}
+          assert len(catalog["modules"])==7 and {m["id"] for m in catalog["modules"]}=={"bypass","displaycontrol","phonemirror","multimonitor","dexweb","batterymonitor","displayinventory"}
           dest=pathlib.Path("catalog",build)
           dest.mkdir(parents=True,exist_ok=False)
           for m in catalog["modules"]:
