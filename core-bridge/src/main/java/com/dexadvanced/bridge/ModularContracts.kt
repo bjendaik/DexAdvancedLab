@@ -123,3 +123,24 @@ interface VirtualDisplayBridge {
     fun virtualSettingsTitle(context: Context): String
     fun attachControls(controls: VirtualDisplayControls)
 }
+
+interface DexScreenOffBridge {
+    fun isEnabled(context: Context): Boolean
+    fun setEnabled(context: Context, enabled: Boolean, host: HostContext)
+}
+
+interface DisplayNavigatorBridge {
+    fun selectVirtualDisplayAndOpen(host: HostContext)
+}
+
+object BridgeRegistry {
+    @Volatile
+    var virtualDisplay: VirtualDisplayBridge? = null
+
+    @Volatile
+    var dexScreenOff: DexScreenOffBridge? = null
+
+    @Volatile
+    var displayNavigator: DisplayNavigatorBridge? = null
+}
+
