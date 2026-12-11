@@ -1,0 +1,2 @@
+# Phase 3 device checks
+Uninstall only old Lab if signature differs, install base, then install A B C from GitHub. Start A and C, then B must be blocked. Stop A, start B, stop C, stop B. Verify leases. Uninstall B while running: A and C remain installed, Android may restart process. Reinstall B. Try wrong split, offline, cancellation and host removal. No Shizuku, no real resource access. Temporary signing unless Lab secrets configured.
