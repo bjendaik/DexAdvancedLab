@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 2,
+  "hostId": "com.dexadvanced.app.lab",
+  "moduleId": "freemodule",
+  "name": "Module C",
+  "moduleVersion": "0.3.0-alpha",
+  "hostVersionCode": 3,
+  "minSdk": 31,
+  "sdkApiVersion": 1,
+  "resourceRequests": [
+    "mock.camera"
+  ],
+  "entryPoint": "com.dexadvanced.lab.freemodule.FreeActivity",
+  "pluginClass": "com.dexadvanced.lab.freemodule.FreePlugin"
+}

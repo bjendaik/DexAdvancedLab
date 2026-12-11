@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 2,
+  "hostId": "com.dexadvanced.app.lab",
+  "moduleId": "testmodule",
+  "name": "Module A",
+  "moduleVersion": "0.3.0-alpha",
+  "hostVersionCode": 3,
+  "minSdk": 31,
+  "sdkApiVersion": 1,
+  "resourceRequests": [
+    "mock.display"
+  ],
+  "entryPoint": "com.dexadvanced.lab.testmodule.TestActivity",
+  "pluginClass": "com.dexadvanced.lab.testmodule.TestPlugin"
+}
