@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "hostId": "com.dexadvanced.app.lab",
+  "moduleId": "testmodule",
+  "name": "Test Module",
+  "moduleVersion": "0.2.0-alpha",
+  "hostVersionCode": 2,
+  "minSdk": 31,
+  "requiredCapabilities": [],
+  "optionalCapabilities": [],
+  "resourceRequests": [],
+  "entryPoint": "com.dexadvanced.lab.testmodule.TestActivity"
+}
