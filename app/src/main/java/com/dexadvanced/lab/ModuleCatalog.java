@@ -31,12 +31,14 @@ final class ModuleCatalog {
             throw new IOException("Danh mục Lab không hợp lệ.");
         JSONObject module = null;
         org.json.JSONArray list=json.getJSONArray("modules");
-        if(list.length()!=3) throw new IOException("Invalid module count");
+        if(list.length()!=ModuleRegistry.ALL.size()) throw new IOException("Invalid module count");
         java.util.Set<String> seen=new java.util.HashSet<>();
         for(int i=0;i<list.length();i++){JSONObject m=list.getJSONObject(i);String id=m.getString("id");if(ModuleRegistry.find(id)==null||!seen.add(id))throw new IOException("Invalid module ID");if(spec.id.equals(id))module=m;}
         if(module==null)throw new IOException("Module missing");
         org.json.JSONArray rs=module.getJSONArray("resources");
-        if(rs.length()!=1||!spec.resources.contains(rs.getString(0)))throw new IOException("Resource mismatch");
+        java.util.Set<String> declared=new java.util.HashSet<>();
+        for(int i=0;i<rs.length();i++)if(!declared.add(rs.getString(i)))throw new IOException("Duplicate resource");
+        if(!declared.equals(spec.resources))throw new IOException("Resource mismatch");
         if (!spec.id.equals(module.getString("id")) ||
                 !spec.filename.equals(module.getString("filename")) ||
                 !BuildConfig.VERSION_NAME.equals(module.getString("version")) ||

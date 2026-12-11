@@ -12,6 +12,7 @@ on:
       - 'scripts/**'
       - 'conflictmodule/**'
       - 'freemodule/**'
+      - 'batterymonitor/**'
       - '.github/workflows/lab-build.yml'
   workflow_dispatch:
 
@@ -47,8 +48,8 @@ jobs:
           packages: platforms;android-36 build-tools;35.0.0 platform-tools
           log-accepted-android-sdk-licenses: 'false'
       - name: Unit tests and lint
-        run: gradle --no-daemon --console=plain :core-sdk:test :app:testDebugUnitTest :app:lintDebug
-      - name: Build both Lab versions with the same signing key
+        run: gradle --no-daemon --console=plain :core-sdk:test :app:testDebugUnitTest :batterymonitor:testDebugUnitTest :app:lintDebug
+      - name: Build and verify five Lab APKs
         shell: bash
         env:
           LAB_KEYSTORE_BASE64: ${{ secrets.LAB_KEYSTORE_BASE64 }}
@@ -56,11 +57,11 @@ jobs:
           LAB_KEY_ALIAS: ${{ secrets.LAB_KEY_ALIAS }}
           LAB_KEY_PASSWORD: ${{ secrets.LAB_KEY_PASSWORD }}
           LAB_SIGNER_SHA256: ${{ vars.LAB_SIGNER_SHA256 }}
-        run: bash scripts/build-phase4a.sh
-      - name: Upload paired upgrade test artifact
+        run: bash scripts/build-phase4b.sh
+      - name: Upload Battery Monitor test artifact
         uses: actions/upload-artifact@v4
         with:
-          name: DexAdvancedLab-phase4a-test
+          name: DexAdvancedLab-phase4b-test
           path: dist/
           if-no-files-found: error
           retention-days: 14
@@ -79,9 +80,9 @@ jobs:
       - name: Retrieve verified build
         uses: actions/download-artifact@v4
         with:
-          name: DexAdvancedLab-phase4a-test
+          name: DexAdvancedLab-phase4b-test
           path: ${{ runner.temp }}/lab-dist
-      - name: Append both catalogs without overwriting earlier builds
+      - name: Append build catalog without overwriting earlier builds
         shell: bash
         run: |
           set -euo pipefail
@@ -89,24 +90,22 @@ jobs:
           import hashlib,json,os,pathlib,shutil,sys
           src=pathlib.Path(sys.argv[1])
           build="-".join(os.environ[k] for k in ["GITHUB_SHA","GITHUB_RUN_ID","GITHUB_RUN_ATTEMPT"])
-          for version,code,suffix in [("0.4.0-alpha",4,""),("0.4.1-alpha",5,"-upgrade")]:
-              folder=src/version
-              catalog=json.loads((folder/"catalog.json").read_text())
-              assert catalog["buildId"]==build+suffix and catalog["hostVersionCode"]==code
-              assert catalog["hostId"]=="com.dexadvanced.app.lab"
-              assert len(catalog["modules"])==3 and {m["id"] for m in catalog["modules"]}=={"testmodule","conflictmodule","freemodule"}
-              dest=pathlib.Path("catalog",build+suffix)
-              dest.mkdir(parents=True,exist_ok=False)
-              for m in catalog["modules"]:
-                  assert m["filename"]=="DexAdvancedLab-"+m["id"]+".apk"
-                  a=folder/m["filename"]
-                  assert m["size"]==a.stat().st_size and m["sha256"]==hashlib.sha256(a.read_bytes()).hexdigest()
-                  shutil.copyfile(a,dest/a.name)
-              shutil.copyfile(folder/"catalog.json",dest/"catalog.json")
+          catalog=json.loads((src/"catalog.json").read_text())
+          assert catalog["buildId"]==build and catalog["hostVersionCode"]==6
+          assert catalog["hostId"]=="com.dexadvanced.app.lab"
+          assert len(catalog["modules"])==4 and {m["id"] for m in catalog["modules"]}=={"testmodule","conflictmodule","freemodule","batterymonitor"}
+          dest=pathlib.Path("catalog",build)
+          dest.mkdir(parents=True,exist_ok=False)
+          for m in catalog["modules"]:
+              assert m["filename"]=="DexAdvancedLab-"+m["id"]+".apk"
+              a=src/m["filename"]
+              assert m["size"]==a.stat().st_size and m["sha256"]==hashlib.sha256(a.read_bytes()).hexdigest()
+              shutil.copyfile(a,dest/a.name)
+          shutil.copyfile(src/"catalog.json",dest/"catalog.json")
           PY
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           id="$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          git add -- "catalog/$id" "catalog/$id-upgrade"
-          git commit -m "lab catalog: paired upgrade $id"
+          git add -- "catalog/$id"
+          git commit -m "lab catalog: battery $id"
           git push origin HEAD:refs/heads/lab-catalog

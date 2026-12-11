@@ -8,6 +8,11 @@ public class ModuleRegistryTest {
         assertFalse(ModuleRegistry.contains(new String[]{"testmodule.config.en"}, "testmodule"));
         assertTrue(ModuleRegistry.contains(new String[]{"testmodule"}, "testmodule"));
     }
+    @Test public void batteryIsForegroundOnly() {
+        ModuleRegistry.Spec s=ModuleRegistry.find("batterymonitor");
+        assertNotNull(s);assertTrue(s.foregroundOnly);assertTrue(s.resources.isEmpty());assertNull(s.pluginClass);
+        assertEquals(4,ModuleRegistry.ALL.size());
+    }
     @Test(expected = java.io.IOException.class)
     public void rejectsInvalidManifest() throws Exception { ApkIdentity.requireManifest(new byte[0]); }
 }

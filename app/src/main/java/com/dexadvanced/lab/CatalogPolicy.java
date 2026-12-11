@@ -16,7 +16,7 @@ final class CatalogPolicy {
     }
 
     static String location(String buildId, String filename) {
-        if (!validBuildId(buildId) || !java.util.Set.of("catalog.json", FILE, "DexAdvancedLab-conflictmodule.apk", "DexAdvancedLab-freemodule.apk").contains(filename))
+        if (!validBuildId(buildId) || !java.util.Set.of("catalog.json", FILE, "DexAdvancedLab-conflictmodule.apk", "DexAdvancedLab-freemodule.apk", "DexAdvancedLab-batterymonitor.apk").contains(filename))
             throw new IllegalArgumentException("Invalid Lab catalog location");
         return ROOT + buildId + "/" + filename;
     }

@@ -1,0 +1,2 @@
+# Battery Monitor scope
+Read root AGENTS.md and PROJECT.md. Data readers copied from Classic 0.4.28 commit 4d8746107f163fc431af7ddc2b6485b7839d454d, charging-data. Preserve units and calculations. No Shizuku, system writes, overlays, background polling, services, extra permissions or independent launcher. Sampling ends onPause; reset estimator. No exclusive resource lease for read-only public battery data. Report missing values as unavailable.
