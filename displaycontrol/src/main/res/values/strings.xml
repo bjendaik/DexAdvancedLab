@@ -1,5 +1,4 @@
 <resources>
-    <string name="display_dist_title" translatable="false">Display Control</string>
     <string name="display_feature_name" translatable="false">DeX Auto Hz</string>
     <color name="dex_primary">#2857BA</color>
     <color name="dex_on_primary">#FFFFFF</color>
