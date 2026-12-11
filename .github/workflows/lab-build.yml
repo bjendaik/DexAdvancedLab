@@ -1,0 +1,111 @@
+name: Lab Android test build
+
+on:
+  push:
+    branches: [integration]
+    paths:
+      - '**.gradle'
+      - 'gradle.properties'
+      - 'app/**'
+      - 'testmodule/**'
+      - 'core-sdk/**'
+      - 'scripts/**'
+      - 'conflictmodule/**'
+      - 'freemodule/**'
+      - 'batterymonitor/**'
+      - '.github/workflows/lab-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lab-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.repository == 'bjendaik/DexAdvancedLab' && github.ref == 'refs/heads/integration'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout isolated Lab
+        uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          persist-credentials: false
+      - name: Set up JDK 17
+        uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Gradle 8.11.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
+        with:
+          packages: platforms;android-36 build-tools;35.0.0 platform-tools
+          log-accepted-android-sdk-licenses: 'false'
+      - name: Unit tests and lint
+        run: gradle --no-daemon --console=plain :core-sdk:test :app:testDebugUnitTest :batterymonitor:testDebugUnitTest :app:lintDebug
+      - name: Build and verify five Lab APKs
+        shell: bash
+        env:
+          LAB_KEYSTORE_BASE64: ${{ secrets.LAB_KEYSTORE_BASE64 }}
+          LAB_KEYSTORE_PASSWORD: ${{ secrets.LAB_KEYSTORE_PASSWORD }}
+          LAB_KEY_ALIAS: ${{ secrets.LAB_KEY_ALIAS }}
+          LAB_KEY_PASSWORD: ${{ secrets.LAB_KEY_PASSWORD }}
+          LAB_SIGNER_SHA256: ${{ vars.LAB_SIGNER_SHA256 }}
+        run: bash scripts/build-phase4b.sh
+      - name: Upload Battery Monitor test artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DexAdvancedLab-phase4b-test
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
+
+  catalog:
+    needs: build
+    if: github.repository == 'bjendaik/DexAdvancedLab' && github.ref == 'refs/heads/integration'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout catalog branch
+        uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          ref: lab-catalog
+      - name: Retrieve verified build
+        uses: actions/download-artifact@v4
+        with:
+          name: DexAdvancedLab-phase4b-test
+          path: ${{ runner.temp }}/lab-dist
+      - name: Append build catalog without overwriting earlier builds
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - "$RUNNER_TEMP/lab-dist" <<'PY'
+          import hashlib,json,os,pathlib,shutil,sys
+          src=pathlib.Path(sys.argv[1])
+          build="-".join(os.environ[k] for k in ["GITHUB_SHA","GITHUB_RUN_ID","GITHUB_RUN_ATTEMPT"])
+          catalog=json.loads((src/"catalog.json").read_text())
+          assert catalog["buildId"]==build and catalog["hostVersionCode"]==6
+          assert catalog["hostId"]=="com.dexadvanced.app.lab"
+          assert len(catalog["modules"])==4 and {m["id"] for m in catalog["modules"]}=={"testmodule","conflictmodule","freemodule","batterymonitor"}
+          dest=pathlib.Path("catalog",build)
+          dest.mkdir(parents=True,exist_ok=False)
+          for m in catalog["modules"]:
+              assert m["filename"]=="DexAdvancedLab-"+m["id"]+".apk"
+              a=src/m["filename"]
+              assert m["size"]==a.stat().st_size and m["sha256"]==hashlib.sha256(a.read_bytes()).hexdigest()
+              shutil.copyfile(a,dest/a.name)
+          shutil.copyfile(src/"catalog.json",dest/"catalog.json")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          id="$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          git add -- "catalog/$id"
+          git commit -m "lab catalog: battery $id"
+          git push origin HEAD:refs/heads/lab-catalog

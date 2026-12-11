@@ -1,0 +1,2 @@
+# Phase 3
+Mock-only SDK v1, lifecycle and exclusive resource leases; A and B share mock.display, C uses mock.camera. Process-local, not a security sandbox; Android may restart all runtimes on split changes. Install all three first. No Classic changes. Persistent signing not yet verified. Device tests pending.

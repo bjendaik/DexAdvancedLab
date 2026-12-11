@@ -1,0 +1,12 @@
+# 0.4.2-alpha — Battery Monitor test
+- Only Lab: uninstall old Lab if signature differs, install DexAdvancedLab-base.apk. Keep Classic unchanged.
+- Overview must not show Battery Monitor before installing it.
+- Modules > Install Battery Monitor from GitHub > confirm. Open Battery Monitor; no separate launcher.
+- Compare percentage and charging status with Android settings. Check voltage, signed battery current, temperature and estimated watts; unavailable data must display a dash, not fake numbers.
+- Plug/unplug a charger and observe changes; allow 30 seconds for charge-counter fallback when indicated. Watts are estimated at the battery, not charger input.
+- Exit and reopen; sampling should restart without a service or persistent notification. Test rotation/DeX window resizing.
+- Install A, B, C before starting them; run A and C concurrently and confirm B conflict still works. Install/remove operations may restart the host.
+- Remove Battery Monitor; it disappears from Overview, other splits remain installed. Reinstall it from GitHub.
+- Explicitly choose a wrong split for Battery Monitor and verify rejection.
+- Finally uninstall Lab while Battery Monitor installed, verify Classic remains functional and standalone Battery Monitor split cannot be installed without base.
+- No Shizuku, no system writes. Same-run upgrade tests from Phase 4A are preserved in phase4a-verified. A new temporary key is expected unless owner configured dedicated secrets.
