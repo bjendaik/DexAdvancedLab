@@ -2,7 +2,7 @@ package com.dexadvanced.sdk;
 
 import java.util.*;
 
-/** Process-local, exclusive mock leases. Real Android resources need additional adapters. */
+/** Process-local, exclusive resource leases with conflict detection and dynamic claims. */
 public final class ResourceManager {
     private final Map<String, String> owners = new TreeMap<>();
 
@@ -21,9 +21,40 @@ public final class ResourceManager {
         return null;
     }
 
+    /** Returns conflicting resource -> current owner entries without mutating state. */
+    public synchronized Map<String, String> conflicts(String owner, Set<String> resources) {
+        validate(owner);
+        Objects.requireNonNull(resources, "resources");
+        Map<String, String> result = new TreeMap<>();
+        for (String resource : resources) {
+            validate(resource);
+            String holder = owners.get(resource);
+            if (holder != null && !holder.equals(owner)) {
+                result.put(resource, holder);
+            }
+        }
+        return Collections.unmodifiableMap(result);
+    }
+
+    public synchronized String ownerOf(String resource) {
+        validate(resource);
+        return owners.get(resource);
+    }
+
     public synchronized void release(String owner) {
         validate(owner);
         owners.entrySet().removeIf(entry -> entry.getValue().equals(owner));
+    }
+
+    public synchronized void releaseSpecific(String owner, Set<String> resources) {
+        validate(owner);
+        Objects.requireNonNull(resources, "resources");
+        for (String resource : resources) {
+            validate(resource);
+            if (owner.equals(owners.get(resource))) {
+                owners.remove(resource);
+            }
+        }
     }
 
     public synchronized Map<String, String> snapshot() {

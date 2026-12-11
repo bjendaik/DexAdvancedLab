@@ -5,19 +5,23 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInstaller;
 import android.net.Uri;
+import com.chargingdisplay.test.BatteryTrial;
+import com.dexadvanced.sdk.CoreServices;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.util.concurrent.Executors;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 final class ModuleInstaller {
-    private static final long MAX_APK = 16L * 1024 * 1024;
+    private static final long MAX_APK = CatalogPolicy.MAX_APK;
     private static final ExecutorService WORK = Executors.newSingleThreadExecutor();
     private static volatile boolean working;
+    private static volatile int downloadProgress = -1;
+
     private ModuleInstaller() {}
 
     static boolean busy(Context c) {
@@ -27,6 +31,13 @@ final class ModuleInstaller {
                 if (c.getPackageName().equals(session.getAppPackageName())) return true;
         } catch (RuntimeException ignored) {}
         return false;
+    }
+
+    static int progressPercent() { return downloadProgress; }
+
+    static boolean packageMutationBlocked(Context c) {
+        return ModuleRuntime.hasActiveOrQuarantined()
+                || CoreServices.recovery().hasPendingOrCorrupted(c.getApplicationContext());
     }
 
     static void request(Context context, ModuleRegistry.Spec spec, Uri source, boolean remove) {
@@ -58,7 +69,16 @@ final class ModuleInstaller {
     private static synchronized void requestInternal(Context context, ModuleRegistry.Spec spec, Uri source, boolean remove, boolean download) {
         Context c = context.getApplicationContext();
         if (busy(c)) { InstallStatusReceiver.report(c, "Một phiên cài đặt đang chờ xử lý."); return; }
+        if (packageMutationBlocked(c)) {
+            InstallStatusReceiver.report(c, c.getString(R.string.module_blocked_active_or_recovery));
+            return;
+        }
+        if (!BatteryTrial.reservePackageChange(c)) {
+            InstallStatusReceiver.report(c, "Không thể khóa thao tác gói khi phiên bảo vệ pin đang hoạt động.");
+            return;
+        }
         working = true;
+        downloadProgress = download ? 0 : -1;
         WORK.execute(() -> {
             File staged = null;
             PackageInstaller pi = c.getPackageManager().getPackageInstaller();
@@ -69,13 +89,18 @@ final class ModuleInstaller {
                     throw new SecurityException("Không phải DexAdvanced Lab.");
                 if (!c.getPackageManager().canRequestPackageInstalls())
                     throw new SecurityException("Chưa cấp quyền cài ứng dụng từ nguồn này.");
-                if (remove && !ModuleRegistry.installed(c,spec)) throw new IOException("Module chưa cài.");
+                if (packageMutationBlocked(c))
+                    throw new IllegalStateException(c.getString(R.string.module_blocked_active_or_recovery));
+                if (remove && !ModuleRegistry.installed(c, spec)) throw new IOException("Module chưa cài.");
                 if (remove) ModuleRuntime.stop(spec);
                 if (!remove) {
-                    staged = File.createTempFile("testmodule-", ".apk", c.getCacheDir());
+                    staged = File.createTempFile("lab-split-", ".apk", c.getCacheDir());
                     if (download) {
                         InstallStatusReceiver.report(c, "Đang kiểm tra danh mục GitHub…");
-                        ModuleCatalog.download(c, spec, staged);
+                        ModuleCatalog.download(c, spec, staged, pct -> {
+                            downloadProgress = pct;
+                            InstallStatusReceiver.refresh();
+                        });
                     } else {
                         if (source == null) throw new IOException("Chưa chọn APK.");
                         try (InputStream in = c.getContentResolver().openInputStream(source);
@@ -83,7 +108,7 @@ final class ModuleInstaller {
                             if (in == null) throw new IOException("Không mở được APK.");
                             copy(in, out);
                         }
-                        ApkIdentity.requireSplit(staged,spec.id);
+                        ApkIdentity.requireSplit(staged, spec.id);
                     }
                 }
                 PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(
@@ -96,7 +121,7 @@ final class ModuleInstaller {
                         session.removeSplit(spec.id);
                     } else {
                         try (InputStream in = new FileInputStream(staged);
-                             OutputStream out = session.openWrite(spec.id+".apk", 0, staged.length())) {
+                             OutputStream out = session.openWrite(spec.id + ".apk", 0, staged.length())) {
                             copy(in, out);
                             session.fsync(out);
                         }
@@ -116,19 +141,21 @@ final class ModuleInstaller {
                     try { pi.abandonSession(sessionId); } catch (RuntimeException ignored) {}
                 }
                 if (staged != null) staged.delete();
+                BatteryTrial.releasePackageChange();
+                downloadProgress = -1;
                 working = false;
                 InstallStatusReceiver.refresh();
             }
         });
     }
 
-    private static void copy(InputStream in, OutputStream out) throws IOException {
+    static void copy(InputStream in, OutputStream out) throws IOException {
         byte[] buffer = new byte[32768];
         long total = 0;
         int n;
         while ((n = in.read(buffer)) != -1) {
             total += n;
-            if (total > MAX_APK) throw new IOException("APK vượt giới hạn 16 MB của bản thử nghiệm.");
+            if (total > MAX_APK) throw new IOException("APK vượt giới hạn kích thước cho phép.");
             out.write(buffer, 0, n);
         }
     }

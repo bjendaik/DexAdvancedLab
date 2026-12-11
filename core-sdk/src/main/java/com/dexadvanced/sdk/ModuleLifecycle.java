@@ -61,5 +61,37 @@ public final class ModuleLifecycle {
         return e == null ? State.STOPPED : e.state;
     }
 
+    public synchronized Set<String> activeModules() {
+        Set<String> active = new LinkedHashSet<>();
+        for (Map.Entry<String, Entry> e : entries.entrySet()) {
+            if (e.getValue().state == State.RUNNING) active.add(e.getKey());
+        }
+        return Collections.unmodifiableSet(active);
+    }
+
+    public synchronized Set<String> quarantinedModules() {
+        Set<String> stuck = new LinkedHashSet<>();
+        for (Map.Entry<String, Entry> e : entries.entrySet()) {
+            if (e.getValue().state == State.CLEANUP_REQUIRED) stuck.add(e.getKey());
+        }
+        return Collections.unmodifiableSet(stuck);
+    }
+
+    public synchronized boolean hasActiveOrQuarantined() {
+        return !entries.isEmpty() || !resources.snapshot().isEmpty();
+    }
+
+    public synchronized Map<String, String> stopAll() {
+        Map<String, String> failures = new LinkedHashMap<>();
+        for (String id : new ArrayList<>(entries.keySet())) {
+            try {
+                stop(id);
+            } catch (Exception | LinkageError e) {
+                failures.put(id, e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName());
+            }
+        }
+        return Collections.unmodifiableMap(failures);
+    }
+
     public synchronized Map<String, String> leases() { return resources.snapshot(); }
 }

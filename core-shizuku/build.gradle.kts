@@ -19,6 +19,8 @@ android {
 }
 
 dependencies {
+    api(project(":core-sdk"))
+    api(project(":charging-presentation"))
     api("dev.rikka.shizuku:api:13.1.5")
     implementation("dev.rikka.shizuku:provider:13.1.5")
     testImplementation("junit:junit:4.13.2")

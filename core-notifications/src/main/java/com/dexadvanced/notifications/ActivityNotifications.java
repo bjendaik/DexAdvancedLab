@@ -19,7 +19,7 @@ import java.util.Objects;
 
 /** All app-process foreground services and notices publish to the same notification. */
 public final class ActivityNotifications {
-    public enum Slot { DISPLAY_TRIAL, UPDATE, SPEN, BYPASS, WEB, DISPLAY }
+    public enum Slot { DISPLAY_TRIAL, UPDATE, SPEN, BYPASS, WEB, DISPLAY, PHONE_MIRROR, MULTI_MONITOR, RECOVERY }
 
     public record Entry(String title, String detail, PendingIntent open, List<Notification.Action> actions) {
         public Entry(String title, String detail, PendingIntent open, Notification.Action... actions) {

@@ -2,17 +2,17 @@ package com.chargingdisplay.test
 
 import com.chargingdisplay.display.Evidence
 
-internal data class ProtectionReport(val evidence: Evidence, val detail: String, val appliedLimit: Int? = null)
+data class ProtectionReport(val evidence: Evidence, val detail: String, val appliedLimit: Int? = null)
 
-internal enum class ProtectionSetting(val id: Int, val key: String, val values: IntRange) {
+enum class ProtectionSetting(val id: Int, val key: String, val values: IntRange) {
     RECHARGE(1, "battery_protection_recharge_level", 0..100),
     LIMIT(2, "battery_protection_threshold", 1..100),
     MODE(3, "protect_battery", 0..4),
 }
 
-internal data class ProtectionChange(val setting: ProtectionSetting, val original: Int, val desired: Int)
+data class ProtectionChange(val setting: ProtectionSetting, val original: Int, val desired: Int)
 
-internal class BatteryProtectionLease(
+class BatteryProtectionLease(
     private val readJournal: () -> List<ProtectionChange>,
     private val saveJournal: (List<ProtectionChange>) -> Unit,
 ) {

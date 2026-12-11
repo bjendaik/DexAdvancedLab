@@ -1,10 +1,30 @@
 package com.dexadvanced.lab;
 
+import java.util.Set;
+
 /** Shared validation rules for the Lab-only, build-bound catalog. */
 final class CatalogPolicy {
-    static final long MAX_APK = 16L * 1024 * 1024;
+    static final long MAX_APK = 64L * 1024 * 1024;
     static final String FILE = "DexAdvancedLab-testmodule.apk";
     static final String ROOT = "https://raw.githubusercontent.com/bjendaik/DexAdvancedLab/lab-catalog/catalog/";
+    static final String LATEST_URL = "https://raw.githubusercontent.com/bjendaik/DexAdvancedLab/lab-catalog/latest.json";
+
+    private static final Set<String> ALLOWED_FILES = Set.of(
+            "catalog.json",
+            "DexAdvancedLab-base.apk",
+            "DexAdvancedLab-displaycontrol.apk",
+            "DexAdvancedLab-bypass.apk",
+            "DexAdvancedLab-phonemirror.apk",
+            "DexAdvancedLab-multimonitor.apk",
+            "DexAdvancedLab-dexweb.apk",
+            "DexAdvancedLab-spen.apk",
+            "DexAdvancedLab-batterymonitor.apk",
+            "DexAdvancedLab-displayinventory.apk",
+            FILE,
+            "DexAdvancedLab-conflictmodule.apk",
+            "DexAdvancedLab-freemodule.apk"
+    );
+
     private CatalogPolicy() {}
 
     static boolean validBuildId(String value) {
@@ -16,8 +36,8 @@ final class CatalogPolicy {
     }
 
     static String location(String buildId, String filename) {
-        if (!validBuildId(buildId) || !java.util.Set.of("catalog.json", FILE, "DexAdvancedLab-conflictmodule.apk", "DexAdvancedLab-freemodule.apk", "DexAdvancedLab-batterymonitor.apk", "DexAdvancedLab-displayinventory.apk").contains(filename))
-            throw new IllegalArgumentException("Invalid Lab catalog location");
+        if (!validBuildId(buildId) || !ALLOWED_FILES.contains(filename))
+            throw new IllegalArgumentException("Invalid Lab catalog location: " + filename);
         return ROOT + buildId + "/" + filename;
     }
 

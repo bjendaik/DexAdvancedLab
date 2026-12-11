@@ -3,12 +3,12 @@ package com.chargingdisplay.test
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
-internal data class AdbCommandResult(val code: Int, val output: String) {
+data class AdbCommandResult(val code: Int, val output: String) {
     val denied: Boolean get() = listOf("Permission Denial", "Permission denied", "SecurityException", "not allowed")
         .any { output.contains(it, ignoreCase = true) }
 }
 
-internal fun runAdbCommand(command: List<String>): AdbCommandResult {
+fun runAdbCommand(command: List<String>): AdbCommandResult {
     val process = ProcessBuilder(command).redirectErrorStream(true).start()
     val output = StringBuilder()
     val reader = thread(name = "charging-adb-output", isDaemon = true) {

@@ -10,15 +10,23 @@ import java.nio.charset.StandardCharsets;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
-/** Reads only root manifest identity, not signatures. Android verifies the signature
- * and version at install time. Rejects base APKs and any other split. */
+/** Reads root manifest identity. Android independently verifies APK signature and version at install time. */
 final class ApkIdentity {
     private static final int LIMIT = 1024 * 1024;
     private static final int STRING_POOL = 1, START_ELEMENT = 0x0102;
 
     static void requireTestSplit(File apk) throws IOException { requireSplit(apk, ModuleRegistry.TEST_ID); }
+
     static void requireSplit(File apk, String expected) throws IOException {
-        if (ModuleRegistry.find(expected)==null) throw new IOException("Unknown Lab split.");
+        if (ModuleRegistry.find(expected) == null) throw new IOException("Unknown Lab split.");
+        requireManifest(readManifestBytes(apk), expected);
+    }
+
+    static void requireBaseApk(File apk) throws IOException {
+        requireManifest(readManifestBytes(apk), null);
+    }
+
+    private static byte[] readManifestBytes(File apk) throws IOException {
         try (ZipFile zip = new ZipFile(apk)) {
             ZipEntry manifest = zip.getEntry("AndroidManifest.xml");
             if (manifest == null) throw new IOException("Missing manifest");
@@ -30,13 +38,14 @@ final class ApkIdentity {
                     if (out.size() + n > LIMIT) throw new IOException("Manifest too large");
                     out.write(block, 0, n);
                 }
-                requireManifest(out.toByteArray(), expected);
+                return out.toByteArray();
             }
         }
     }
 
     static void requireManifest(byte[] data) throws IOException { requireManifest(data, ModuleRegistry.TEST_ID); }
-    static void requireManifest(byte[] data, String expected) throws IOException {
+
+    static void requireManifest(byte[] data, String expectedSplit) throws IOException {
         try {
             ByteBuffer b = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN);
             if (u16(b, 0) != 3 || u16(b, 2) != 8 || b.getInt(4) != data.length)
@@ -57,7 +66,7 @@ final class ApkIdentity {
                         throw new IOException("Unexpected root");
                     int attrStart = u16(b, ext + 8), attrSize = u16(b, ext + 10);
                     int count = u16(b, ext + 12);
-                    if (attrStart < 20 || attrSize < 20 || (long)header + attrStart + (long)attrSize * count > size)
+                    if (attrStart < 20 || attrSize < 20 || (long) header + attrStart + (long) attrSize * count > size)
                         throw new IOException("Invalid attributes");
                     String pkg = null, split = null;
                     for (int i = 0; i < count; i++) {
@@ -76,8 +85,14 @@ final class ApkIdentity {
                             split = value;
                         }
                     }
-                    if (!ModuleRegistry.HOST.equals(pkg) || !expected.equals(split))
-                        throw new IOException("Chỉ chấp nhận split testmodule của DexAdvanced Lab.");
+                    if (!ModuleRegistry.HOST.equals(pkg)) {
+                        throw new IOException("APK không thuộc gói " + ModuleRegistry.HOST);
+                    }
+                    if (expectedSplit == null) {
+                        if (split != null) throw new IOException("Cần APK base, không phải split APK.");
+                    } else if (!expectedSplit.equals(split)) {
+                        throw new IOException("Chỉ chấp nhận split " + expectedSplit + " của DexAdvanced Lab.");
+                    }
                     return;
                 }
                 p += size;

@@ -6,4 +6,5 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = 'DexAdvancedLab'
-include ':app', ':core-sdk', ':testmodule', ':conflictmodule', ':freemodule', ':batterymonitor', ':displayinventory', ':core-shizuku', ':core-notifications'
+include ':app', ':core-sdk', ':core-bridge', ':core-shizuku', ':core-notifications', ':charging-data', ':charging-presentation'
+include ':testmodule', ':conflictmodule', ':freemodule', ':batterymonitor', ':displayinventory'
