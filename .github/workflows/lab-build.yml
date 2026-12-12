@@ -57,7 +57,7 @@ jobs:
           packages: platforms;android-36 build-tools;35.0.0 platform-tools
           log-accepted-android-sdk-licenses: 'false'
       - name: Unit tests and lint
-        run: gradle --no-daemon --console=plain :core-sdk:test :app:testDebugUnitTest :batterymonitor:testDebugUnitTest :bypass:testDebugUnitTest :phonemirror:testDebugUnitTest :multimonitor:testDebugUnitTest :app:lintDebug
+        run: gradle --no-daemon --console=plain --stacktrace :core-sdk:test :app:testDebugUnitTest :batterymonitor:testDebugUnitTest :bypass:testDebugUnitTest :phonemirror:testDebugUnitTest :multimonitor:testDebugUnitTest :app:lintDebug
       - name: Build and verify eight Lab APKs
         shell: bash
         env:
