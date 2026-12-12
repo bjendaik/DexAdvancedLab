@@ -33,3 +33,9 @@
 - Lỗi phát hiện và đã sửa trong quá trình test: yêu cầu tự mở bị `resolveRequestedPage(intent)` ghi đè bằng `null` trong `onCreate`; nay chỉ ghi đè khi intent thực sự chỉ định trang.
 - Play Protect trên emulator chặn cài đặt cục bộ; đây là hạn chế môi trường test, không phải lỗi ứng dụng.
 
+## CI (github.com/bjendaik/DexAdvancedLab)
+- Run `48969336206`, commit `2376036`, kết quả `success`; job `build` và `catalog` đều đạt.
+- Artifact `DexAdvancedLab-1.0.0-beta02`.
+- Catalog: `lab-catalog/catalog/23760360d6553203beb7ca038e17773fe7c69db1-48969336206-1`; `hostVersionCode 11`, 7 module `1.0.0-beta02` (bypass, displaycontrol, phonemirror, multimonitor, dexweb, batterymonitor, displayinventory).
+- Chữ ký host trong catalog beta02: `59eda6cdc006ca752fb5f7769a382bab90e11d2af4adee1fb8c2e31916961c54`. Khác với catalog beta01 (`2a1fbca6...`), nên bản cài beta01 từ CI phải gỡ trước khi cài beta02; cần xác nhận đây là chữ ký Lab cố định hiện hành.
+
