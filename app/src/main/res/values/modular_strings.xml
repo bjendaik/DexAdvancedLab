@@ -12,6 +12,16 @@
     <string name="module_install_local">Chọn APK cục bộ</string>
     <string name="module_uninstall">Gỡ module</string>
     <string name="module_open">Mở</string>
+    <string name="module_pin">Ghim</string>
+    <string name="module_unpin">Bỏ ghim</string>
+    <string name="module_pinned_badge">Đã ghim</string>
+    <string name="module_pin_hint">Chỉ module được ghim mới hiển thị trên thanh điều hướng. Module mới cài sẽ tự mở và tự ghim.</string>
+    <string name="module_open_after_restart">Đã cài %1$s. Nếu module chưa tự mở, hãy khởi động lại ứng dụng.</string>
+    <string name="category_all">Tất cả</string>
+    <string name="category_display">Màn hình</string>
+    <string name="category_battery">Pin</string>
+    <string name="category_pen">S Pen</string>
+    <string name="category_other">Khác</string>
     <string name="module_start">Khởi chạy</string>
     <string name="module_stop">Dừng / Dọn dẹp</string>
     <string name="module_confirm_action">Xác nhận cài / gỡ</string>

@@ -10,8 +10,33 @@ import android.os.Looper;
 
 public final class InstallStatusReceiver extends BroadcastReceiver {
     static final String ACTION = "com.dexadvanced.app.lab.INSTALL_STATUS";
+    private static final String PENDING_OPEN = "pending_open_module";
     private static volatile Intent confirmation;
     static volatile Runnable listener;
+
+    static void setPendingOpen(Context c, String moduleId) {
+        c.getSharedPreferences("lab", Context.MODE_PRIVATE).edit()
+                .putString(PENDING_OPEN, moduleId).apply();
+    }
+
+    /** Returns the module that was just installed, once, so the host can open it automatically. */
+    static String consumePendingOpen(Context c) {
+        android.content.SharedPreferences prefs =
+                c.getSharedPreferences("lab", Context.MODE_PRIVATE);
+        String id = prefs.getString(PENDING_OPEN, null);
+        if (id != null) prefs.edit().remove(PENDING_OPEN).apply();
+        return id;
+    }
+
+    /** Reads the pending module without clearing it; used while Android still awaits confirmation. */
+    static String pendingOpen(Context c) {
+        return c.getSharedPreferences("lab", Context.MODE_PRIVATE).getString(PENDING_OPEN, null);
+    }
+
+    static void clearPendingOpen(Context c) {
+        c.getSharedPreferences("lab", Context.MODE_PRIVATE).edit()
+                .remove(PENDING_OPEN).apply();
+    }
 
     static void refresh() {
         new Handler(Looper.getMainLooper()).post(() -> {
@@ -47,6 +72,7 @@ public final class InstallStatusReceiver extends BroadcastReceiver {
         } else {
             confirmation = null;
             String details = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
+            if (status != PackageInstaller.STATUS_SUCCESS) clearPendingOpen(context);
             report(context, status == PackageInstaller.STATUS_SUCCESS
                     ? "Android báo thành công. Kiểm tra lại trạng thái module."
                     : "Android từ chối/hủy (" + status + "): " + (details == null ? "" : details));

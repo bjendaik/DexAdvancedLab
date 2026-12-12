@@ -27,8 +27,8 @@ curl -fL --retry 3 https://github.com/google/bundletool/releases/download/1.18.1
 printf '%s\n' '{"supportedAbis":["arm64-v8a"],"supportedLocales":["vi","en"],"screenDensity":480,"sdkVersion":35}' > "$work/device.json"
 tools="$ANDROID_HOME/build-tools/35.0.0"
 build="$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-code=10
-version=1.0.0-beta01
+code=11
+version=1.0.0-beta02
 id="$build"
   folder="dist"
   mkdir -p "$folder"

@@ -84,6 +84,7 @@ internal fun DexApp(
     permissions: PermissionSnapshot,
     installedSpecs: List<ModuleRegistry.Spec>,
     loadedFeatures: Map<String, ModularFeature>,
+    pinnedModuleIds: Set<String>,
     requestedPageId: String?,
     onPageOpened: () -> Unit,
     onShizuku: () -> Unit,
@@ -93,6 +94,7 @@ internal fun DexApp(
     onExport: () -> Unit,
     onImport: () -> Unit,
     onOpenForegroundModule: (ModuleRegistry.Spec) -> Unit,
+    onToggleModulePin: (String) -> Unit,
     onOpenCoreDiagnostics: () -> Unit,
     onPickLocalSplit: (ModuleRegistry.Spec) -> Unit,
     onPickLocalUpdate: () -> Unit,
@@ -104,7 +106,7 @@ internal fun DexApp(
         add(NavDestination(NavIds.OVERVIEW, stringResource(R.string.nav_overview), R.drawable.ic_dashboard))
         for (spec in installedSpecs) {
             val feature = loadedFeatures[spec.id]
-            if (feature != null && feature.isSupported(context)) {
+            if (feature != null && feature.isSupported(context) && spec.id in pinnedModuleIds) {
                 add(NavDestination(spec.id, stringResource(spec.titleRes), spec.iconRes, feature))
             }
         }
@@ -162,6 +164,8 @@ internal fun DexApp(
                                 NavIds.MODULES -> ModuleCenterPage(
                                     refreshNonce = moduleRefreshNonce,
                                     loadedFeatures = loadedFeatures,
+                                    pinnedIds = pinnedModuleIds,
+                                    onTogglePin = onToggleModulePin,
                                     onOpenFeature = { id -> savedPageId = id },
                                     onOpenForegroundModule = onOpenForegroundModule,
                                     onPickLocalApk = onPickLocalSplit,

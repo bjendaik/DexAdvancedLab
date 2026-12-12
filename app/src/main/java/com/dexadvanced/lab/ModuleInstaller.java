@@ -131,6 +131,7 @@ final class ModuleInstaller {
                     PendingIntent status = PendingIntent.getBroadcast(c, sessionId, callback,
                             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
                     InstallStatusReceiver.report(c, "Đang yêu cầu Android xác nhận…");
+                    if (!remove) InstallStatusReceiver.setPendingOpen(c, spec.id);
                     session.commit(status.getIntentSender());
                     committed = true;
                 }

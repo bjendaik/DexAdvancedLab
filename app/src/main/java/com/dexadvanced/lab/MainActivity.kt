@@ -52,6 +52,7 @@ class MainActivity : ComponentActivity(), DisplayManager.DisplayListener, HostCo
     private var permissions by mutableStateOf(PermissionSnapshot(false, false, false, false))
     private var installedSpecs by mutableStateOf<List<ModuleRegistry.Spec>>(emptyList())
     private var loadedFeatures by mutableStateOf<Map<String, ModularFeature>>(emptyMap())
+    private var pinnedModuleIds by mutableStateOf<Set<String>>(emptySet())
     private var requestedPageId by mutableStateOf<String?>(null)
     private var moduleRefreshNonce by mutableIntStateOf(0)
 
@@ -109,7 +110,7 @@ class MainActivity : ComponentActivity(), DisplayManager.DisplayListener, HostCo
         appearance = appearanceSettings.load()
         refreshModules(savedInstanceState)
         if (savedInstanceState == null) {
-            requestedPageId = resolveRequestedPage(intent)
+            resolveRequestedPage(intent)?.let { requestedPageId = it }
         }
         appearanceObservation = appearanceSettings.observe { appearance = it }
         shizukuObservation = ShizukuAccess.observe { status ->
@@ -141,6 +142,7 @@ class MainActivity : ComponentActivity(), DisplayManager.DisplayListener, HostCo
                 permissions = permissions,
                 installedSpecs = installedSpecs,
                 loadedFeatures = loadedFeatures,
+                pinnedModuleIds = pinnedModuleIds,
                 requestedPageId = requestedPageId,
                 onPageOpened = { requestedPageId = null },
                 onShizuku = ::manageShizuku,
@@ -150,6 +152,10 @@ class MainActivity : ComponentActivity(), DisplayManager.DisplayListener, HostCo
                 onExport = { exportConfig.launch("DexAdvancedLab-settings.json") },
                 onImport = { importConfig.launch(arrayOf("application/json", "text/plain")) },
                 onOpenForegroundModule = ::openForegroundActivity,
+                onToggleModulePin = { id ->
+                    ModulePins.toggle(this, id)
+                    pinnedModuleIds = ModulePins.pinned(this)
+                },
                 onOpenCoreDiagnostics = { startActivity(Intent(this, CoreStatusActivity::class.java)) },
                 onPickLocalSplit = { spec ->
                     if (!packageManager.canRequestPackageInstalls()) {
@@ -192,6 +198,24 @@ class MainActivity : ComponentActivity(), DisplayManager.DisplayListener, HostCo
         }
         installedSpecs = installed
         loadedFeatures = updated
+
+        ModulePins.ensureInitialized(this, installed.map { it.id })
+        val pendingOpenId = InstallStatusReceiver.pendingOpen(this)
+        val pendingSpec = installed.firstOrNull { it.id == pendingOpenId }
+        if (pendingSpec != null) {
+            InstallStatusReceiver.consumePendingOpen(this)
+            if (pendingSpec.entryClass != null) ModulePins.pin(this, pendingSpec.id)
+            val feature = updated[pendingSpec.id]
+            when {
+                feature != null && feature.isSupported(this) -> requestedPageId = pendingSpec.id
+                pendingSpec.activityClass != null -> openForegroundActivity(pendingSpec)
+                else -> InstallStatusReceiver.report(
+                    this,
+                    getString(R.string.module_open_after_restart, pendingSpec.title),
+                )
+            }
+        }
+        pinnedModuleIds = ModulePins.pinned(this)
         moduleRefreshNonce++
     }
 

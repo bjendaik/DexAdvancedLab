@@ -12,6 +12,16 @@
     <string name="module_install_local">Choose local APK</string>
     <string name="module_uninstall">Uninstall</string>
     <string name="module_open">Open</string>
+    <string name="module_pin">Pin</string>
+    <string name="module_unpin">Unpin</string>
+    <string name="module_pinned_badge">Pinned</string>
+    <string name="module_pin_hint">Only pinned modules appear in the navigation bar. Newly installed modules open and pin automatically.</string>
+    <string name="module_open_after_restart">%1$s is installed. Restart the app if it does not open automatically.</string>
+    <string name="category_all">All</string>
+    <string name="category_display">Display</string>
+    <string name="category_battery">Battery</string>
+    <string name="category_pen">S Pen</string>
+    <string name="category_other">Other</string>
     <string name="module_start">Start</string>
     <string name="module_stop">Stop / Cleanup</string>
     <string name="module_confirm_action">Confirm install / removal</string>

@@ -20,8 +20,8 @@ android {
         applicationId 'com.dexadvanced.app.lab'
         minSdk 31
         targetSdk 35
-        versionCode 10
-        versionName '1.0.0-beta01'
+        versionCode 11
+        versionName '1.0.0-beta02'
         ndk.abiFilters 'arm64-v8a', 'x86_64'
         def labBuildId = providers.gradleProperty('labBuildId').getOrElse('local')
         if (!(labBuildId == 'local' || labBuildId ==~ /[a-f0-9]{40}-[0-9]+-[0-9]+(-upgrade)?/)) {

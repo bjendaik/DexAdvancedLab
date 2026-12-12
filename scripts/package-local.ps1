@@ -8,8 +8,8 @@ $repo = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 Set-Location $repo
 
 $modules = @("bypass", "displaycontrol", "phonemirror", "multimonitor", "dexweb", "batterymonitor", "displayinventory")
-$code = "10"
-$version = "1.0.0-beta01"
+$code = "11"
+$version = "1.0.0-beta02"
 $out = Join-Path $repo "dist-local"
 
 if (-not $SkipBuild -and -not $FromApks) {
