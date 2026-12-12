@@ -57,7 +57,16 @@ jobs:
           packages: platforms;android-36 build-tools;35.0.0 platform-tools
           log-accepted-android-sdk-licenses: 'false'
       - name: Unit tests and lint
-        run: gradle --no-daemon --console=plain --stacktrace :core-sdk:test :app:testDebugUnitTest :batterymonitor:testDebugUnitTest :bypass:testDebugUnitTest :phonemirror:testDebugUnitTest :multimonitor:testDebugUnitTest :app:lintDebug
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle --no-daemon --console=plain --stacktrace :core-sdk:test :app:testDebugUnitTest :batterymonitor:testDebugUnitTest :bypass:testDebugUnitTest :phonemirror:testDebugUnitTest :multimonitor:testDebugUnitTest :app:lintDebug 2>&1 | tee gradle-check.log
+      - name: Report check failures
+        if: failure()
+        shell: bash
+        run: |
+          grep -E "^(e: |FAILED|Execution failed|What went wrong|Caused by|.*error:)" gradle-check.log | head -n 20 | while IFS= read -r line; do echo "::error::$line"; done || true
+          tail -n 15 gradle-check.log | while IFS= read -r line; do echo "::error::$line"; done || true
       - name: Build and verify eight Lab APKs
         shell: bash
         env:
