@@ -9,4 +9,4 @@ Môi trường nghiên cứu kiến trúc module của DexAdvanced. Không phả
 - Không tự phát hành APK; Lab chỉ tạo artifact thử nghiệm, dùng chữ ký thử nghiệm riêng.
 - Nhánh main của Lab lưu nền tảng và tài liệu; core, standards, module/test, integration và baseline được quản lý riêng. Không tự merge vào main của dự án gốc.
 
-Trạng thái: `1.0.0-beta01` (versionCode 10) đã hợp nhất 7 module thật trên nhánh `integration`; build, lint và unit test cục bộ đạt. Chưa kiểm thử trên thiết bị; xem `docs/TEST-RC1.md`.
+Trạng thái: `1.0.0-beta01` (versionCode 10) đã hợp nhất 7 module thật trên nhánh `integration`; build, lint và unit test cục bộ đạt. Smoke test trên emulator Android 16 đạt 12 mục (`docs/RC1-EMULATOR.md`). **Chưa kiểm thử trên thiết bị Samsung**; checklist còn lại ở `docs/TEST-RC1.md`.
