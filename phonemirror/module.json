@@ -1,0 +1,25 @@
+{
+  "id": "phonemirror",
+  "title": "PhoneMirror",
+  "version": "1.0.0-rc1",
+  "sdkApiVersion": 1,
+  "resources": [
+    "display.virtual.mirror",
+    "input.injection.phone",
+    "overlay.window",
+    "display.phone.power"
+  ],
+  "permissions": [
+    "SHIZUKU",
+    "SYSTEM_ALERT_WINDOW",
+    "FOREGROUND_SERVICE_SPECIAL_USE"
+  ],
+  "entryClass": "com.dexadvanced.lab.phonemirror.PhoneMirrorFeatureEntry",
+  "capabilities": [
+    "virtual_display_mirror",
+    "frame_capture_fallback",
+    "input_injection",
+    "pip_overlay",
+    "dex_screen_off_biometric_wake"
+  ]
+}

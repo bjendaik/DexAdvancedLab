@@ -1,0 +1,1 @@
+Read root AGENTS.md and PROJECT.md. Public API adaptation of Classic DisplayDetectionManager at 4d8746107f163fc431af7ddc2b6485b7839d454d. No privileged calls, writes, persistent identity assumptions or background listeners.

@@ -1,0 +1,21 @@
+{
+  "id": "multimonitor",
+  "title": "Multi Monitor",
+  "version": "1.0.0-rc1",
+  "sdkApiVersion": 1,
+  "resources": [
+    "display.wireless.miracast",
+    "display.pointer.layout"
+  ],
+  "permissions": [
+    "SHIZUKU",
+    "ACCESS_WIFI_STATE"
+  ],
+  "entryClass": "com.dexadvanced.lab.multimonitor.MultiMonitorFeatureEntry",
+  "capabilities": [
+    "miracast_discovery",
+    "wireless_dex_multi_display",
+    "pointer_layout_arrangement",
+    "wired_display_recovery"
+  ]
+}

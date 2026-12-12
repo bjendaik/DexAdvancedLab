@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 2,
+  "hostId": "com.dexadvanced.app.lab",
+  "moduleId": "batterymonitor",
+  "name": "Battery Monitor",
+  "moduleVersion": "0.4.2-alpha",
+  "hostVersionCode": 6,
+  "minSdk": 31,
+  "sdkApiVersion": 1,
+  "permissions": [],
+  "resourceRequests": [],
+  "lifecycle": "foreground-screen",
+  "entryPoint": "com.dexadvanced.lab.batterymonitor.BatteryActivity",
+  "sourceCommit": "4d8746107f163fc431af7ddc2b6485b7839d454d"
+}

@@ -1,0 +1,3 @@
+plugins { id 'com.android.dynamic-feature' }
+android { namespace 'com.dexadvanced.lab.displayinventory'; compileSdk 36; defaultConfig { minSdk 31 }; compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 } }
+dependencies { implementation project(':app'); testImplementation 'junit:junit:4.13.2' }

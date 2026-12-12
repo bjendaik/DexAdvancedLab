@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 2,
+  "hostId": "com.dexadvanced.app.lab",
+  "moduleId": "conflictmodule",
+  "name": "Module B",
+  "moduleVersion": "0.3.0-alpha",
+  "hostVersionCode": 3,
+  "minSdk": 31,
+  "sdkApiVersion": 1,
+  "resourceRequests": [
+    "mock.display"
+  ],
+  "entryPoint": "com.dexadvanced.lab.conflictmodule.ConflictActivity",
+  "pluginClass": "com.dexadvanced.lab.conflictmodule.ConflictPlugin"
+}

@@ -1,0 +1,67 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+    id 'org.jetbrains.kotlin.plugin.compose'
+}
+
+def includeMockModules = providers.gradleProperty('includeMockModules').getOrElse('true').toBoolean()
+
+android {
+    namespace 'com.dexadvanced.lab'
+    compileSdk 36
+    packaging.jniLibs.useLegacyPackaging = true
+
+    buildFeatures {
+        buildConfig true
+        compose true
+    }
+
+    defaultConfig {
+        applicationId 'com.dexadvanced.app.lab'
+        minSdk 31
+        targetSdk 35
+        versionCode 11
+        versionName '1.0.0-beta02'
+        ndk.abiFilters 'arm64-v8a', 'x86_64'
+        def labBuildId = providers.gradleProperty('labBuildId').getOrElse('local')
+        if (!(labBuildId == 'local' || labBuildId ==~ /[a-f0-9]{40}-[0-9]+-[0-9]+(-upgrade)?/)) {
+            throw new GradleException('Invalid Lab build identity')
+        }
+        buildConfigField 'String', 'LAB_BUILD_ID', '"' + labBuildId + '"'
+        buildConfigField 'boolean', 'INCLUDE_MOCK_MODULES', includeMockModules.toString()
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = '17' }
+
+    dynamicFeatures = includeMockModules
+        ? [':testmodule', ':conflictmodule', ':freemodule', ':batterymonitor', ':displayinventory', ':bypass', ':displaycontrol', ':phonemirror', ':multimonitor', ':dexweb']
+        : [':batterymonitor', ':displayinventory', ':bypass', ':displaycontrol', ':phonemirror', ':multimonitor', ':dexweb']
+
+    bundle {
+        language { enableSplit = false }
+        density { enableSplit = false }
+        abi { enableSplit = false }
+    }
+}
+
+dependencies {
+    api project(':core-sdk')
+    api project(':core-bridge')
+    api project(':core-shizuku')
+    api project(':core-notifications')
+    api project(':charging-data')
+    api project(':charging-presentation')
+    api 'org.jetbrains.kotlin:kotlin-stdlib:2.0.21'
+    api 'androidx.activity:activity-compose:1.10.1'
+    api platform('androidx.compose:compose-bom:2025.02.00')
+    api 'androidx.compose.foundation:foundation'
+    api 'androidx.compose.material3:material3'
+    api 'androidx.lifecycle:lifecycle-runtime-ktx:2.8.7'
+    api 'androidx.lifecycle:lifecycle-runtime-compose:2.8.7'
+    api 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0'
+    testImplementation 'junit:junit:4.13.2'
+}

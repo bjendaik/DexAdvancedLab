@@ -1,0 +1,15 @@
+{
+  "id": "displaycontrol",
+  "entryClass": "com.dexadvanced.lab.displaycontrol.DisplayFeatureEntry",
+  "resources": [
+    "display.external.mode",
+    "display.external.pacing",
+    "display.external.brightness",
+    "display.phone.refresh",
+    "display.phone.scale"
+  ],
+  "permissions": ["Shizuku (UID 2000)", "POST_NOTIFICATIONS"],
+  "capabilities": ["display.mode", "display.scale", "display.refresh", "display.ddc", "display.high_refresh"],
+  "sdkApiVersion": 1,
+  "minSdk": 31
+}
