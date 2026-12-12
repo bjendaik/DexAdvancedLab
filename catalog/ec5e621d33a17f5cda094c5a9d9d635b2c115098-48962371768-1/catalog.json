@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 2,
+  "hostId": "com.dexadvanced.app.lab",
+  "sdkApiVersion": 1,
+  "buildId": "ec5e621d33a17f5cda094c5a9d9d635b2c115098-48962371768-1",
+  "hostVersionCode": 10,
+  "hostSigningSha256": "2a1fbca6cdac6f050cb50650898c2c6622453a9d0b8c861f115197df5bd72810",
+  "modules": [
+    {
+      "id": "bypass",
+      "filename": "DexAdvancedLab-bypass.apk",
+      "version": "1.0.0-beta01",
+      "minSdk": 31,
+      "resources": [
+        "power.battery.protection"
+      ],
+      "size": 168256,
+      "sha256": "8655fb09e661274b6f2a652e74b55d50a1a41f078218a1befe524bf0ddf37aae"
+    },
+    {
+      "id": "displaycontrol",
+      "filename": "DexAdvancedLab-displaycontrol.apk",
+      "version": "1.0.0-beta01",
+      "minSdk": 31,
+      "resources": [
+        "display.external.mode",
+        "display.external.pacing",
+        "display.external.brightness",
+        "display.phone.refresh",
+        "display.phone.scale"
+      ],
+      "size": 6504816,
+      "sha256": "2948602183a1ad343b7234ddbac2973a610c568fd808cd94b864bf0b2045721e"
+    },
+    {
+      "id": "phonemirror",
+      "filename": "DexAdvancedLab-phonemirror.apk",
+      "version": "1.0.0-beta01",
+      "minSdk": 31,
+      "resources": [
+        "display.virtual.mirror",
+        "input.injection.phone",
+        "overlay.window",
+        "display.phone.power"
+      ],
+      "size": 467938,
+      "sha256": "b3326f9392fe6bc13eaf7537df54f46a48ae6d7617dd392812f5a7a9a9c1752f"
+    },
+    {
+      "id": "multimonitor",
+      "filename": "DexAdvancedLab-multimonitor.apk",
+      "version": "1.0.0-beta01",
+      "minSdk": 31,
+      "resources": [
+        "display.wireless.miracast",
+        "display.pointer.layout"
+      ],
+      "size": 328000,
+      "sha256": "7c7ccc232c145c765a194ee708ab00bfea5b71e2afeb7e64f64f5394201fc35e"
+    },
+    {
+      "id": "dexweb",
+      "filename": "DexAdvancedLab-dexweb.apk",
+      "version": "1.0.0-beta01",
+      "minSdk": 31,
+      "resources": [
+        "display.virtual.dexweb"
+      ],
+      "size": 275177,
+      "sha256": "84afb496eb1ad99e67145122e72d10ca9d1e9e5cd11e137e2e80a999c321f656"
+    },
+    {
+      "id": "batterymonitor",
+      "filename": "DexAdvancedLab-batterymonitor.apk",
+      "version": "1.0.0-beta01",
+      "minSdk": 31,
+      "resources": [],
+      "size": 20742,
+      "sha256": "2b6b5040f833066d4851a799b37ea06edb5ceabb769ff5b7c2660907c6ef3901"
+    },
+    {
+      "id": "displayinventory",
+      "filename": "DexAdvancedLab-displayinventory.apk",
+      "version": "1.0.0-beta01",
+      "minSdk": 31,
+      "resources": [],
+      "size": 20742,
+      "sha256": "568f7fa1b755855f8c79cd20b4dcb2bf158d8492084f09d91b00de35de42ae61"
+    }
+  ]
+}
